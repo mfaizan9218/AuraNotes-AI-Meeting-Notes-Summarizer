@@ -94,7 +94,7 @@ A modern SaaS-style meeting notes application that enables users to record meeti
 
 
 
-![Settings](ss/settings.JPG)
+![Settings](ss/setting.JPG)
 
 
 
