@@ -1,0 +1,3344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Productivity Hub — Portfolio Demo</title>
+<meta name="description" content="Aesthetic productivity hub with tasks, notes, goals, calendar, focus timer and an AI coach — fully client-side portfolio demo." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          display: ['"Space Grotesk"', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  body { background-color: #F9FAFB; color: #111827; }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+  @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+  .animate-fade-in-up { animation: fadeInUp 0.45s ease-out both; }
+  .animate-fade-in { animation: fadeIn 0.35s ease-out both; }
+  .animate-scale-in { animation: scaleIn 0.4s ease-out both; }
+  .animate-modal-pop { animation: modalPop 0.25s ease-out both; }
+  .animate-spin-slow { animation: spinSlow 3s linear infinite; }
+
+  .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 9999px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+</style>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+const { createRoot } = ReactDOM;
+
+/* Inline SVG icon set (extracted from lucide-static) — no external icon package needed. */
+const ICONS_DATA = {
+  Activity: `<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />`,
+  ArrowRight: `<path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />`,
+  ArrowUpDown: `<path d="m21 16-4 4-4-4" />
+  <path d="M17 20V4" />
+  <path d="m3 8 4-4 4 4" />
+  <path d="M7 4v16" />`,
+  Brain: `<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+  <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+  <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
+  <path d="M17.599 6.5a3 3 0 0 0 .399-1.375" />
+  <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5" />
+  <path d="M3.477 10.896a4 4 0 0 1 .585-.396" />
+  <path d="M19.938 10.5a4 4 0 0 1 .585.396" />
+  <path d="M6 18a4 4 0 0 1-1.967-.516" />
+  <path d="M19.967 17.484A4 4 0 0 1 18 18" />`,
+  BrainCircuit: `<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+  <path d="M9 13a4.5 4.5 0 0 0 3-4" />
+  <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5" />
+  <path d="M3.477 10.896a4 4 0 0 1 .585-.396" />
+  <path d="M6 18a4 4 0 0 1-1.967-.516" />
+  <path d="M12 13h4" />
+  <path d="M12 18h6a2 2 0 0 1 2 2v1" />
+  <path d="M12 8h8" />
+  <path d="M16 8V5a2 2 0 0 1 2-2" />
+  <circle cx="16" cy="13" r=".5" />
+  <circle cx="18" cy="3" r=".5" />
+  <circle cx="20" cy="21" r=".5" />
+  <circle cx="20" cy="8" r=".5" />`,
+  Calendar: `<path d="M8 2v4" />
+  <path d="M16 2v4" />
+  <rect width="18" height="18" x="3" y="4" rx="2" />
+  <path d="M3 10h18" />`,
+  Check: `<path d="M20 6 9 17l-5-5" />`,
+  CheckCircle: `<circle cx="12" cy="12" r="10" />
+  <path d="m9 12 2 2 4-4" />`,
+  CheckCircle2: `<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+  <path d="m9 11 3 3L22 4" />`,
+  CheckSquare: `<rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="m9 12 2 2 4-4" />`,
+  ChevronDown: `<path d="m6 9 6 6 6-6" />`,
+  ChevronLeft: `<path d="m15 18-6-6 6-6" />`,
+  ChevronRight: `<path d="m9 18 6-6-6-6" />`,
+  ChevronUp: `<path d="m18 15-6-6-6 6" />`,
+  Circle: `<circle cx="12" cy="12" r="10" />`,
+  Clock: `<circle cx="12" cy="12" r="10" />
+  <polyline points="12 6 12 12 16 14" />`,
+  Coffee: `<path d="M10 2v2" />
+  <path d="M14 2v2" />
+  <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
+  <path d="M6 2v2" />`,
+  Compass: `<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
+  <circle cx="12" cy="12" r="10" />`,
+  Edit3: `<path d="M12 20h9" />
+  <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />`,
+  Eye: `<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+  <circle cx="12" cy="12" r="3" />`,
+  EyeOff: `<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+  <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+  <line x1="2" x2="22" y1="2" y2="22" />`,
+  FileText: `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />`,
+  Filter: `<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />`,
+  Flame: `<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />`,
+  Focus: `<circle cx="12" cy="12" r="3" />
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />`,
+  Info: `<circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />`,
+  KeyRound: `<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+  <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />`,
+  LayoutDashboard: `<rect width="7" height="9" x="3" y="3" rx="1" />
+  <rect width="7" height="5" x="14" y="3" rx="1" />
+  <rect width="7" height="9" x="14" y="12" rx="1" />
+  <rect width="7" height="5" x="3" y="16" rx="1" />`,
+  ListTodo: `<rect x="3" y="5" width="6" height="6" rx="1" />
+  <path d="m3 17 2 2 4-4" />
+  <path d="M13 6h8" />
+  <path d="M13 12h8" />
+  <path d="M13 18h8" />`,
+  LogIn: `<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+  <polyline points="10 17 15 12 10 7" />
+  <line x1="15" x2="3" y1="12" y2="12" />`,
+  LogOut: `<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+  <polyline points="16 17 21 12 16 7" />
+  <line x1="21" x2="9" y1="12" y2="12" />`,
+  Menu: `<line x1="4" x2="20" y1="12" y2="12" />
+  <line x1="4" x2="20" y1="6" y2="6" />
+  <line x1="4" x2="20" y1="18" y2="18" />`,
+  Milestone: `<path d="M18 6H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h13l4-3.5L18 6Z" />
+  <path d="M12 13v8" />
+  <path d="M12 3v3" />`,
+  Pause: `<rect x="14" y="4" width="4" height="16" rx="1" />
+  <rect x="6" y="4" width="4" height="16" rx="1" />`,
+  Play: `<polygon points="6 3 20 12 6 21 6 3" />`,
+  Plus: `<path d="M5 12h14" />
+  <path d="M12 5v14" />`,
+  RefreshCw: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />`,
+  RotateCcw: `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />`,
+  Search: `<circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />`,
+  Send: `<path d="m22 2-7 20-4-9-9-4Z" />
+  <path d="M22 2 11 13" />`,
+  Settings: `<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+  <circle cx="12" cy="12" r="3" />`,
+  Shield: `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />`,
+  Sparkles: `<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+  <path d="M20 3v4" />
+  <path d="M22 5h-4" />
+  <path d="M4 17v2" />
+  <path d="M5 18H3" />`,
+  Target: `<circle cx="12" cy="12" r="10" />
+  <circle cx="12" cy="12" r="6" />
+  <circle cx="12" cy="12" r="2" />`,
+  Timer: `<line x1="10" x2="14" y1="2" y2="2" />
+  <line x1="12" x2="15" y1="14" y2="11" />
+  <circle cx="12" cy="14" r="8" />`,
+  Trash2: `<path d="M3 6h18" />
+  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+  <line x1="10" x2="10" y1="11" y2="17" />
+  <line x1="14" x2="14" y1="11" y2="17" />`,
+  User: `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+  <circle cx="12" cy="7" r="4" />`,
+  UserPlus: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+  <line x1="19" x2="19" y1="8" y2="14" />
+  <line x1="22" x2="16" y1="11" y2="11" />`,
+  Volume2: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />`,
+  VolumeX: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+  <line x1="22" x2="16" y1="9" y2="15" />
+  <line x1="16" x2="22" y1="9" y2="15" />`,
+  X: `<path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />`,
+  Zap: `<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />`,
+};
+
+function createIcon(pathMarkup) {
+  return function LucideIcon({ size = 24, className = "", strokeWidth = 2, style, ...rest }) {
+    return React.createElement('svg', {
+      width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth, strokeLinecap: 'round', strokeLinejoin: 'round',
+      className, style,
+      dangerouslySetInnerHTML: { __html: pathMarkup },
+      ...rest
+    });
+  };
+}
+
+const Activity = createIcon(ICONS_DATA.Activity);
+const ArrowRight = createIcon(ICONS_DATA.ArrowRight);
+const ArrowUpDown = createIcon(ICONS_DATA.ArrowUpDown);
+const Brain = createIcon(ICONS_DATA.Brain);
+const BrainCircuit = createIcon(ICONS_DATA.BrainCircuit);
+const Calendar = createIcon(ICONS_DATA.Calendar);
+const Check = createIcon(ICONS_DATA.Check);
+const CheckCircle = createIcon(ICONS_DATA.CheckCircle);
+const CheckCircle2 = createIcon(ICONS_DATA.CheckCircle2);
+const CheckSquare = createIcon(ICONS_DATA.CheckSquare);
+const ChevronDown = createIcon(ICONS_DATA.ChevronDown);
+const ChevronLeft = createIcon(ICONS_DATA.ChevronLeft);
+const ChevronRight = createIcon(ICONS_DATA.ChevronRight);
+const ChevronUp = createIcon(ICONS_DATA.ChevronUp);
+const Circle = createIcon(ICONS_DATA.Circle);
+const Clock = createIcon(ICONS_DATA.Clock);
+const Coffee = createIcon(ICONS_DATA.Coffee);
+const Compass = createIcon(ICONS_DATA.Compass);
+const Edit3 = createIcon(ICONS_DATA.Edit3);
+const Eye = createIcon(ICONS_DATA.Eye);
+const EyeOff = createIcon(ICONS_DATA.EyeOff);
+const FileText = createIcon(ICONS_DATA.FileText);
+const Filter = createIcon(ICONS_DATA.Filter);
+const Flame = createIcon(ICONS_DATA.Flame);
+const Focus = createIcon(ICONS_DATA.Focus);
+const Info = createIcon(ICONS_DATA.Info);
+const KeyRound = createIcon(ICONS_DATA.KeyRound);
+const LayoutDashboard = createIcon(ICONS_DATA.LayoutDashboard);
+const ListTodo = createIcon(ICONS_DATA.ListTodo);
+const LogIn = createIcon(ICONS_DATA.LogIn);
+const LogOut = createIcon(ICONS_DATA.LogOut);
+const Menu = createIcon(ICONS_DATA.Menu);
+const Milestone = createIcon(ICONS_DATA.Milestone);
+const Pause = createIcon(ICONS_DATA.Pause);
+const Play = createIcon(ICONS_DATA.Play);
+const Plus = createIcon(ICONS_DATA.Plus);
+const RefreshCw = createIcon(ICONS_DATA.RefreshCw);
+const RotateCcw = createIcon(ICONS_DATA.RotateCcw);
+const Search = createIcon(ICONS_DATA.Search);
+const Send = createIcon(ICONS_DATA.Send);
+const Settings = createIcon(ICONS_DATA.Settings);
+const Shield = createIcon(ICONS_DATA.Shield);
+const Sparkles = createIcon(ICONS_DATA.Sparkles);
+const Target = createIcon(ICONS_DATA.Target);
+const Timer = createIcon(ICONS_DATA.Timer);
+const Trash2 = createIcon(ICONS_DATA.Trash2);
+const User = createIcon(ICONS_DATA.User);
+const UserPlus = createIcon(ICONS_DATA.UserPlus);
+const Volume2 = createIcon(ICONS_DATA.Volume2);
+const VolumeX = createIcon(ICONS_DATA.VolumeX);
+const X = createIcon(ICONS_DATA.X);
+const Zap = createIcon(ICONS_DATA.Zap);
+const UserIcon = User;
+
+/* =====================================================================================
+   MOCK AI ENGINE
+   This is a fully client-side, offline simulation of the AI features (greeting, subtask
+   breakdown, day planning, and coach chat). It runs entirely in the browser — no backend,
+   no API keys, no network calls — so this build works as a static portfolio demo on
+   GitHub Pages. The "AI" responses are generated with small deterministic/random local
+   heuristics rather than a real language model.
+===================================================================================== */
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const GREETINGS = [
+  (name) => `Rise and shine, ${name}! Today is a fresh canvas for your goals.`,
+  (name) => `Welcome back, ${name}! Let's turn your to-do list into a done list.`,
+  (name) => `Good to see you, ${name}! Small consistent steps build big momentum.`,
+  (name) => `Hey ${name}, your focus is your superpower today. Let's use it well.`,
+  (name) => `${name}, one task at a time. You've got this.`,
+  (name) => `Great things are built in small sessions, ${name}. Let's start one now.`,
+];
+
+async function mockGenerateGreeting(name) {
+  await wait(500 + Math.random() * 400);
+  const pick = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+  return pick(name || "there");
+}
+
+const SUBTASK_TEMPLATES = {
+  write: (t) => [`Outline the structure for "${t}"`, "Write a rough first draft", "Revise for clarity and flow", "Proofread and fix typos", "Finalize and share it"],
+  design: (t) => [`Gather references and inspiration for "${t}"`, "Sketch a few low-fidelity concepts", "Build a high-fidelity version", "Get feedback and iterate", "Export the final assets"],
+  plan: (t) => [`List every requirement for "${t}"`, "Break the plan into phases", "Assign rough time estimates", "Identify potential blockers", "Review and confirm the plan"],
+  meeting: (t) => [`Set an agenda for "${t}"`, "Invite the right people", "Prepare talking points", "Run the meeting", "Send follow-up notes"],
+  learn: (t) => [`Find a good resource on "${t}"`, "Block focused study time", "Take notes as you go", "Practice with a small exercise", "Review what you learned"],
+  clean: (t) => [`Declutter the main area for "${t}"`, "Sort items into keep / donate / toss", "Deep clean the surfaces", "Organize what's left", "Do a final walkthrough"],
+  fix: (t) => [`Reproduce and diagnose the issue in "${t}"`, "Research possible causes", "Apply a fix", "Test the fix thoroughly", "Document what changed"],
+  build: (t) => [`Define the scope for "${t}"`, "Set up the basic structure", "Build the core functionality", "Test and polish", "Ship it"],
+  shop: (t) => [`Make a list for "${t}"`, "Compare prices or options", "Purchase the items", "Confirm delivery or pickup", "Put everything away"],
+  call: (t) => [`Prepare what to say for "${t}"`, "Find the right time to call", "Make the call", "Note any follow-ups", "Complete any promised actions"],
+  default: (t) => [`Clarify exactly what "done" looks like for "${t}"`, "Break the work into one small first step", "Do the core piece of the work", "Review and refine it", "Mark it complete"],
+};
+
+function pickTemplateKey(title) {
+  const t = (title || "").toLowerCase();
+  const map = [
+    [["write", "draft", "article", "blog", "report", "essay"], "write"],
+    [["design", "mockup", "wireframe", "logo", "ui", "ux"], "design"],
+    [["plan", "strategy", "roadmap"], "plan"],
+    [["meeting", "call with", "sync", "standup"], "meeting"],
+    [["learn", "study", "course", "read"], "learn"],
+    [["clean", "tidy", "organize", "declutter"], "clean"],
+    [["fix", "bug", "debug", "repair"], "fix"],
+    [["build", "develop", "code", "implement", "app"], "build"],
+    [["buy", "shop", "purchase", "groceries"], "shop"],
+    [["call", "phone", "ring"], "call"],
+  ];
+  for (const [keywords, key] of map) {
+    if (keywords.some((k) => t.includes(k))) return key;
+  }
+  return "default";
+}
+
+async function mockGenerateSubtasks(title, description) {
+  await wait(700 + Math.random() * 500);
+  const key = pickTemplateKey(title);
+  const templateFn = SUBTASK_TEMPLATES[key] || SUBTASK_TEMPLATES.default;
+  return templateFn(title || "this task");
+}
+
+function timeToMinutes(str) {
+  const [h, m] = String(str || "09:00").split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function minutesToTimeLabel(mins) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, mins));
+  let h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  const ampm = h >= 12 ? "PM" : "AM";
+  let h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+const MOTIVATION_TIPS = [
+  "Protect your first focus block of the day — it sets the tone for everything after.",
+  "Batch small tasks together so they don't fragment your attention.",
+  "A finished 'good enough' beats a perfect task you never start.",
+  "Take breaks seriously — they're what make the next focus block possible.",
+  "Tackle your hardest task while your energy is highest.",
+  "Write tomorrow's first task down tonight — starting is the hardest part.",
+];
+
+async function mockGenerateDayPlan(tasks, events) {
+  await wait(900 + Math.random() * 600);
+
+  const DAY_START = 9 * 60;
+  const DAY_END = 18 * 60;
+
+  const sortedEvents = [...(events || [])]
+    .map((e) => ({ ...e, startMin: timeToMinutes(e.startTime), endMin: timeToMinutes(e.endTime) }))
+    .filter((e) => e.endMin > DAY_START && e.startMin < DAY_END)
+    .sort((a, b) => a.startMin - b.startMin);
+
+  const priorityWeight = { high: 3, medium: 2, low: 1 };
+  const queue = [...(tasks || [])].sort((a, b) => (priorityWeight[b.priority] || 0) - (priorityWeight[a.priority] || 0));
+
+  const schedule = [];
+  let pointer = DAY_START;
+  let taskIdx = 0;
+  let eventIdx = 0;
+  let guard = 0;
+
+  while (pointer < DAY_END && guard < 60) {
+    guard++;
+    const nextEvent = sortedEvents[eventIdx];
+
+    if (nextEvent && pointer >= nextEvent.startMin && pointer < nextEvent.endMin) {
+      schedule.push({
+        time: `${minutesToTimeLabel(nextEvent.startMin)} - ${minutesToTimeLabel(nextEvent.endMin)}`,
+        title: nextEvent.title,
+        type: "meeting",
+      });
+      pointer = nextEvent.endMin;
+      eventIdx++;
+      continue;
+    }
+
+    const gapEnd = nextEvent ? Math.min(nextEvent.startMin, DAY_END) : DAY_END;
+    const gap = gapEnd - pointer;
+
+    if (gap <= 0) {
+      pointer = gapEnd;
+      continue;
+    }
+
+    if (gap >= 25 && taskIdx < queue.length) {
+      const blockLen = Math.min(50, gap);
+      const task = queue[taskIdx];
+      schedule.push({
+        time: `${minutesToTimeLabel(pointer)} - ${minutesToTimeLabel(pointer + blockLen)}`,
+        title: `Deep Work: ${task.title}`,
+        type: "focus",
+      });
+      pointer += blockLen;
+      taskIdx++;
+
+      if (gapEnd - pointer >= 10) {
+        const breakLen = Math.min(10, gapEnd - pointer);
+        schedule.push({
+          time: `${minutesToTimeLabel(pointer)} - ${minutesToTimeLabel(pointer + breakLen)}`,
+          title: "Short Recharge Break",
+          type: "break",
+        });
+        pointer += breakLen;
+      }
+    } else if (gap >= 15) {
+      schedule.push({
+        time: `${minutesToTimeLabel(pointer)} - ${minutesToTimeLabel(gapEnd)}`,
+        title: taskIdx >= queue.length ? "Flexible / Buffer Time" : "Quick wins & admin tasks",
+        type: "flexible",
+      });
+      pointer = gapEnd;
+    } else {
+      pointer = gapEnd;
+    }
+  }
+
+  const motivationTip = MOTIVATION_TIPS[Math.floor(Math.random() * MOTIVATION_TIPS.length)];
+  return { schedule, motivationTip };
+}
+
+const BREAK_EXERCISES = [
+  "Stand up, roll your shoulders back 10 times, then reach for the sky and hold for 15 seconds. Finish with a slow neck stretch side to side.",
+  "Do 15 bodyweight squats, then walk to get a glass of water while looking at something 20+ feet away for 20 seconds (rests your eyes too).",
+  "Try box breathing: inhale 4s, hold 4s, exhale 4s, hold 4s. Repeat for 5 rounds while standing near a window.",
+  "Step outside — or into a different room — for a 5-minute walk, leaving your phone behind if you can.",
+];
+
+const PROCRASTINATION_TIP =
+  "1. Shrink the task: commit to just 2 minutes of it.\n2. Remove one friction point (close tabs, silence notifications).\n3. Start mid-step instead of at the beginning — pick whichever part feels easiest right now.";
+
+function summarizeTasks(tasks) {
+  const pending = tasks.filter((t) => !t.completed);
+  const high = pending.filter((t) => t.priority === "high");
+  return { pending, high };
+}
+
+async function mockChatReply(message, context) {
+  await wait(800 + Math.random() * 700);
+  const msg = (message || "").toLowerCase();
+  const tasks = context?.tasks || [];
+  const events = context?.events || [];
+  const focusSessionsCompleted = context?.focusSessionsCompleted || 0;
+
+  if (msg.includes("high-impact") || msg.includes("what should i")) {
+    const { pending, high } = summarizeTasks(tasks);
+    if (pending.length === 0) {
+      return "Your task board is clear! This is a great moment to review your goals or plan ahead, rather than force a new task.";
+    }
+    const target = high[0] || pending[0];
+    return `I'd focus on "${target.title}" next${target.priority === "high" ? " — it's marked high priority" : ""}. Clear it early while your energy is fresh, then let the momentum carry you into your other ${pending.length - 1} pending task(s).`;
+  }
+
+  if (msg.includes("break") || msg.includes("recharge") || msg.includes("stretch")) {
+    const pick = BREAK_EXERCISES[Math.floor(Math.random() * BREAK_EXERCISES.length)];
+    return `Nice work finishing that session (${focusSessionsCompleted} so far today)! Here's a quick recharge:\n\n${pick}`;
+  }
+
+  if (msg.includes("sequence") || msg.includes("order") || msg.includes("chronological")) {
+    const { pending } = summarizeTasks(tasks);
+    if (pending.length === 0) return "There's nothing pending on your board right now — you're fully caught up!";
+    const weight = { high: 3, medium: 2, low: 1 };
+    const ordered = [...pending].sort(
+      (a, b) => (weight[b.priority] || 0) - (weight[a.priority] || 0) || (a.dueDate || "9999").localeCompare(b.dueDate || "9999")
+    );
+    const list = ordered.slice(0, 6).map((t, i) => `${i + 1}. ${t.title} (${t.priority})`).join("\n");
+    return `Here's a realistic order to tackle things:\n\n${list}${ordered.length > 6 ? `\n...and ${ordered.length - 6} more after that.` : ""}`;
+  }
+
+  if (msg.includes("procrastinat") || msg.includes("stuck")) {
+    return PROCRASTINATION_TIP;
+  }
+
+  const { pending, high } = summarizeTasks(tasks);
+  return `Right now you have ${pending.length} pending task(s)${high.length ? `, ${high.length} of them high priority` : ""}, ${events.length} event(s) on your calendar, and ${focusSessionsCompleted} focus session(s) completed today. Tell me what's on your mind — I can help you prioritize, plan your day, or just talk through what's blocking you.`;
+}
+
+/* =====================================================================================
+   BYOAI — PROVIDER CONFIG, KEY STORAGE, LIVE API CALLS
+===================================================================================== */
+
+const AI_PROVIDERS = [
+  { id: "openai", name: "OpenAI", model: "gpt-4o-mini", placeholder: "sk-...", docsUrl: "https://platform.openai.com/api-keys" },
+  { id: "anthropic", name: "Anthropic Claude", model: "claude-3-5-haiku-latest", placeholder: "sk-ant-...", docsUrl: "https://console.anthropic.com/settings/keys" },
+  { id: "gemini", name: "Google Gemini", model: "gemini-1.5-flash", placeholder: "AIza...", docsUrl: "https://aistudio.google.com/app/apikey" },
+];
+
+function getAiSettingsKey(userId) {
+  return `ai_settings_${userId}`;
+}
+
+function loadAiSettings(userId) {
+  try {
+    const raw = localStorage.getItem(getAiSettingsKey(userId));
+    if (!raw) return { provider: "openai", keys: {} };
+    const parsed = JSON.parse(raw);
+    return { provider: parsed.provider || "openai", keys: parsed.keys || {} };
+  } catch {
+    return { provider: "openai", keys: {} };
+  }
+}
+
+function saveAiSettings(userId, settings) {
+  localStorage.setItem(getAiSettingsKey(userId), JSON.stringify(settings));
+}
+
+function buildCoachSystemPrompt(context) {
+  const tasks = context?.tasks || [];
+  const events = context?.events || [];
+  const focusSessionsCompleted = context?.focusSessionsCompleted || 0;
+  return `You are an encouraging, practical AI Productivity Coach inside a personal dashboard app. Be concise (under ~120 words) and actionable.
+Current context:
+- Pending tasks: ${JSON.stringify(tasks)}
+- Upcoming calendar events: ${JSON.stringify(events)}
+- Focus sessions completed today: ${focusSessionsCompleted}
+Use this context when relevant to give specific, personalized advice.`;
+}
+
+/* Calls the user's chosen provider directly from the browser using their own API key (BYOAI).
+   Note: this is a client-side demo — keys never leave the browser except to the provider's API. */
+async function callLiveAiProvider({ providerId, apiKey, message, context }) {
+  const provider = AI_PROVIDERS.find((p) => p.id === providerId) || AI_PROVIDERS[0];
+  const systemPrompt = buildCoachSystemPrompt(context);
+
+  if (provider.id === "openai") {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: provider.model,
+        messages: [{ role: "system", content: systemPrompt }, { role: "user", content: message }],
+        max_tokens: 400,
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `OpenAI request failed (${res.status})`);
+    const data = await res.json();
+    return data?.choices?.[0]?.message?.content?.trim() || "";
+  }
+
+  if (provider.id === "anthropic") {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({
+        model: provider.model,
+        max_tokens: 400,
+        system: systemPrompt,
+        messages: [{ role: "user", content: message }],
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Anthropic request failed (${res.status})`);
+    const data = await res.json();
+    return data?.content?.find((b) => b.type === "text")?.text?.trim() || "";
+  }
+
+  if (provider.id === "gemini") {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent?key=${apiKey}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: message }] }],
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Gemini request failed (${res.status})`);
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("").trim() || "";
+  }
+
+  throw new Error("Unknown AI provider selected.");
+}
+
+/* =====================================================================================
+   AUTH VIEW
+===================================================================================== */
+
+function AuthView({ onLogin }) {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    if (!email || !password || (!isLogin && !name)) {
+      setError("Please fill in all required fields.");
+      setLoading(false);
+      return;
+    }
+
+    const usersJson = localStorage.getItem("ai_productivity_users") || "[]";
+    const users = JSON.parse(usersJson);
+
+    setTimeout(() => {
+      if (isLogin) {
+        const found = users.find((u) => u.email === email && u.password === password);
+        if (found) {
+          onLogin({ id: found.id, name: found.name, email: found.email });
+        } else if (email === "demo@example.com" && password === "password") {
+          onLogin({ id: "demo-user-id", name: "Productive Guest", email: "demo@example.com" });
+        } else {
+          setError("Invalid email or password. Use demo@example.com and password for quick access.");
+        }
+      } else {
+        const exists = users.some((u) => u.email === email);
+        if (exists || email === "demo@example.com") {
+          setError("A user with this email already exists.");
+        } else {
+          const newUser = { id: "user_" + Date.now(), name, email, password };
+          users.push(newUser);
+          localStorage.setItem("ai_productivity_users", JSON.stringify(users));
+          onLogin({ id: newUser.id, name: newUser.name, email: newUser.email });
+        }
+      }
+      setLoading(false);
+    }, 500);
+  };
+
+  const handleDemoLogin = () => {
+    setLoading(true);
+    setTimeout(() => {
+      onLogin({ id: "demo-user-id", name: "Productive Guest", email: "demo@example.com" });
+      setLoading(false);
+    }, 350);
+  };
+
+  return (
+    <div id="auth-container" className="min-h-screen bg-[#F9FAFB] text-slate-800 flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-50/60 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div className="w-full max-w-md z-10 animate-fade-in-up">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 px-4 py-1.5 rounded-full text-xs text-indigo-600 font-semibold mb-3 shadow-sm">
+            <Sparkles size={14} />
+            Next-Gen Personal Productivity
+          </div>
+          <h1 className="text-3xl font-display font-semibold tracking-tight text-slate-900 mb-2">
+            AI Productivity <span className="text-indigo-600">Hub</span>
+          </h1>
+          <p className="text-sm text-slate-500">
+            Synchronize tasks, calendar events, focus timer and smart AI coaching.
+          </p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-[32px] p-6 md:p-8 shadow-sm shadow-slate-100">
+          <div className="flex bg-slate-50 p-1.5 rounded-xl mb-6 border border-slate-200">
+            <button
+              id="toggle-login-btn"
+              onClick={() => { setIsLogin(true); setError(""); }}
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                isLogin ? "bg-white text-indigo-600 shadow-sm border border-slate-200/80" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              id="toggle-register-btn"
+              onClick={() => { setIsLogin(false); setError(""); }}
+              className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                !isLogin ? "bg-white text-indigo-600 shadow-sm border border-slate-200/80" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div id="auth-error-alert" className="p-3 bg-red-50 border border-red-100 text-red-600 text-xs rounded-xl text-center">
+                {error}
+              </div>
+            )}
+
+            {!isLogin && (
+              <div>
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Full Name</label>
+                <input
+                  id="reg-name-input"
+                  type="text"
+                  placeholder="Alex"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-950 placeholder-slate-450 outline-none transition-all"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Email Address</label>
+              <input
+                id="auth-email-input"
+                type="email"
+                placeholder="demo@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 text-sm text-slate-950 placeholder-slate-450 outline-none transition-all"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">Password</label>
+                {isLogin && (
+                  <span className="text-xs text-indigo-600 hover:text-indigo-700 cursor-pointer font-semibold">Forgot?</span>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  id="auth-password-input"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl pl-4 pr-10 py-3 text-sm text-slate-950 placeholder-slate-450 outline-none transition-all"
+                />
+                <button
+                  id="toggle-pwd-vis"
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              id="auth-submit-btn"
+              type="submit"
+              disabled={loading}
+              className="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white py-3 rounded-full font-semibold text-sm transition-all shadow-lg shadow-indigo-100 flex items-center justify-center gap-2 mt-2 cursor-pointer"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  {isLogin ? <LogIn size={16} /> : <UserPlus size={16} />}
+                  {isLogin ? "Sign In to Hub" : "Create & Access Hub"}
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="relative flex py-4 items-center">
+            <div className="flex-grow border-t border-slate-200"></div>
+            <span className="flex-shrink mx-4 text-xs text-slate-400 font-bold uppercase tracking-widest">DEMO PLAYGROUND</span>
+            <div className="flex-grow border-t border-slate-200"></div>
+          </div>
+
+          <button
+            id="demo-access-btn"
+            onClick={handleDemoLogin}
+            disabled={loading}
+            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-700 py-3 rounded-full font-semibold text-xs border border-slate-200 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Shield size={14} className="text-indigo-600" />
+            Instant One-Click Demo Access
+          </button>
+        </div>
+
+        <p className="text-center text-xs text-slate-400 mt-6 flex items-center justify-center gap-1">
+          <span>All data stays in this browser's local storage. Nothing is sent anywhere.</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   SIDEBAR
+===================================================================================== */
+
+function Sidebar({ user, activeTab, setActiveTab, onLogout, isOpen, setIsOpen }) {
+  const menuItems = [
+    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { id: "tasks", label: "Tasks", icon: CheckSquare },
+    { id: "notes", label: "Notes", icon: FileText },
+    { id: "goals", label: "Goals", icon: Target },
+    { id: "calendar", label: "Calendar", icon: Calendar },
+    { id: "focus", label: "Focus Timer", icon: Timer },
+    { id: "coach", label: "AI Coach", icon: Sparkles },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+
+  return (
+    <>
+      <div className="md:hidden flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3 fixed top-0 left-0 right-0 z-20">
+        <div className="flex items-center gap-2">
+          <BrainCircuit className="text-indigo-600 w-6 h-6" />
+          <span className="font-display font-bold text-slate-900 text-md">AI Productivity Hub</span>
+        </div>
+        <button
+          id="mobile-sidebar-toggle"
+          onClick={() => setIsOpen(!isOpen)}
+          className="text-slate-500 hover:text-slate-900 focus:outline-none p-1.5 rounded-lg hover:bg-slate-50"
+        >
+          {isOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </div>
+
+      {isOpen && (
+        <div
+          id="mobile-sidebar-backdrop"
+          onClick={() => setIsOpen(false)}
+          className="md:hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 transition-opacity"
+        ></div>
+      )}
+
+      <aside
+        id="sidebar-container"
+        className={`fixed top-0 bottom-0 left-0 bg-white border-r border-slate-200 w-64 p-4 flex flex-col z-40 transition-transform duration-300 ease-in-out md:translate-x-0 ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        } md:fixed md:z-10`}
+      >
+        <div className="flex items-center gap-3 px-2 py-4 mb-6 border-b border-slate-200">
+          <div className="bg-indigo-600 rounded-xl p-2 text-white shadow-md shadow-indigo-100 flex items-center justify-center">
+            <BrainCircuit className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="font-display font-bold text-slate-900 text-md tracking-tight">AI Productivity</h2>
+            <span className="text-[10px] text-indigo-600 font-semibold tracking-wider uppercase">Coaching Hub</span>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1.5 px-1">
+          {menuItems.map((item) => {
+            const IconComponent = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                id={`sidebar-tab-${item.id}`}
+                key={item.id}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setIsOpen(false);
+                }}
+                className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+                  isActive
+                    ? "bg-indigo-50/70 text-indigo-600 border-l-2 border-indigo-600 pl-[14px]"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                <IconComponent size={18} className={isActive ? "text-indigo-600" : "text-slate-400"} />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto pt-4 border-t border-slate-200 px-1">
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 mb-3">
+            <div className="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-sm font-semibold text-indigo-600 uppercase">
+              {user.name ? user.name[0] : "U"}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-slate-950 truncate">{user.name || "User"}</p>
+              <p className="text-[10px] text-slate-400 truncate">{user.email || "guest@example.com"}</p>
+            </div>
+          </div>
+
+          <button
+            id="logout-btn"
+            onClick={onLogout}
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-100 rounded-xl transition-all font-medium"
+          >
+            <LogOut size={14} />
+            Sign Out Session
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* =====================================================================================
+   DASHBOARD VIEW
+===================================================================================== */
+
+function DashboardView({ user, tasks, events, notes, goals, focusCount, setActiveTab }) {
+  const [greeting, setGreeting] = useState("Loading your productivity greeting...");
+  const [dayPlan, setDayPlan] = useState(null);
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  const [planError, setPlanError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    mockGenerateGreeting(user.name).then((text) => {
+      if (active) setGreeting(text);
+    });
+    return () => { active = false; };
+  }, [user.name]);
+
+  const generateDayPlan = async () => {
+    setLoadingPlan(true);
+    setPlanError("");
+    try {
+      const plan = await mockGenerateDayPlan(
+        tasks.filter((t) => !t.completed).map((t) => ({ title: t.title, priority: t.priority })),
+        events.map((e) => ({ title: e.title, startTime: e.startTime, endTime: e.endTime }))
+      );
+      setDayPlan(plan);
+    } catch (e) {
+      setPlanError("Something went wrong generating your plan. Please try again.");
+    } finally {
+      setLoadingPlan(false);
+    }
+  };
+
+  const completedTasksCount = tasks.filter((t) => t.completed).length;
+  const totalTasksCount = tasks.length;
+  const taskProgressPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+  const highPriorityPending = tasks.filter((t) => !t.completed && t.priority === "high");
+
+  const upcomingEvents = [...events].sort((a, b) => a.startTime.localeCompare(b.startTime)).slice(0, 3);
+
+  const hasTask = tasks.length > 0;
+  const hasNote = notes.length > 0;
+  const hasGoal = goals.length > 0;
+  const isOnboarding = !hasTask || !hasNote || !hasGoal;
+
+  return (
+    <div id="dashboard-view" className="space-y-6 max-w-5xl mx-auto pb-12 font-sans text-slate-800">
+      <div className="relative bg-white border border-slate-200 rounded-[32px] p-6 md:p-8 shadow-sm shadow-slate-100 overflow-hidden animate-fade-in-up">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-50/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <h1 className="text-2xl md:text-3xl font-display font-semibold text-slate-900 tracking-tight">
+              Welcome back, <span className="text-indigo-600">{user.name}</span>!
+            </h1>
+            <div className="flex items-start gap-2.5 bg-slate-50 border border-slate-200 p-3.5 rounded-2xl">
+              <Sparkles className="text-indigo-600 w-5 h-5 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-600 italic leading-relaxed">{greeting}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="text-right">
+              <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest">Focus Streak</span>
+              <span className="text-lg font-bold text-slate-900 flex items-center justify-end gap-1 mt-1">
+                <Flame size={16} className="text-orange-500" />
+                {focusCount > 0 ? `${focusCount} block(s)` : "Start today"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {isOnboarding && (
+        <div className="bg-slate-900 text-white rounded-[32px] p-6 md:p-8 shadow-xl shadow-slate-950/10 relative overflow-hidden border border-slate-800 animate-scale-in">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-950/45 rounded-full blur-3xl pointer-events-none"></div>
+          <div className="relative z-10 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="bg-indigo-500/20 p-2 rounded-xl text-indigo-400 border border-indigo-500/30">
+                <Milestone size={20} />
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-indigo-400 font-mono block">GETTING STARTED</span>
+                <h2 className="text-base font-semibold tracking-tight font-display">Configure Your Assistant Workspace</h2>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+              Every production sandbox starts completely clean to respect your headspace. Accomplish your first vital primitives to calibrate the analytics and custom scheduler.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div
+                onClick={() => setActiveTab("tasks")}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer text-left flex flex-col justify-between h-32 ${
+                  hasTask ? "bg-slate-950/50 border-emerald-500/20 text-emerald-300" : "bg-slate-800/40 border-slate-700/50 text-white hover:bg-slate-800/60 hover:border-slate-600"
+                }`}
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-[10px] font-mono font-bold text-slate-500">STEP 1</span>
+                  {hasTask ? <CheckCircle className="text-emerald-400 w-5 h-5 flex-shrink-0" /> : <Circle className="text-slate-500 w-5 h-5 flex-shrink-0" />}
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold">Create First Task</h4>
+                  <p className="text-[10px] text-slate-400 mt-1 leading-snug">
+                    {hasTask ? "Task successfully added!" : "Establish a task to manage priorities."}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                onClick={() => setActiveTab("notes")}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer text-left flex flex-col justify-between h-32 ${
+                  hasNote ? "bg-slate-950/50 border-emerald-500/20 text-emerald-300" : "bg-slate-800/40 border-slate-700/50 text-white hover:bg-slate-800/60 hover:border-slate-600"
+                }`}
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-[10px] font-mono font-bold text-slate-500">STEP 2</span>
+                  {hasNote ? <CheckCircle className="text-emerald-400 w-5 h-5 flex-shrink-0" /> : <Circle className="text-slate-500 w-5 h-5 flex-shrink-0" />}
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold">Draft First Reference Note</h4>
+                  <p className="text-[10px] text-slate-400 mt-1 leading-snug">
+                    {hasNote ? "Note successfully drafted!" : "Capture reference guides or idea logs."}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                onClick={() => setActiveTab("goals")}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer text-left flex flex-col justify-between h-32 ${
+                  hasGoal ? "bg-slate-950/50 border-emerald-500/20 text-emerald-300" : "bg-slate-800/40 border-slate-700/50 text-white hover:bg-slate-800/60 hover:border-slate-600"
+                }`}
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-[10px] font-mono font-bold text-slate-500">STEP 3</span>
+                  {hasGoal ? <CheckCircle className="text-emerald-400 w-5 h-5 flex-shrink-0" /> : <Circle className="text-slate-500 w-5 h-5 flex-shrink-0" />}
+                </div>
+                <div>
+                  <h4 className="text-xs font-semibold">Establish Long-Term Goal</h4>
+                  <p className="text-[10px] text-slate-400 mt-1 leading-snug">
+                    {hasGoal ? "Strategic goal established!" : "Define strategic outcomes to track."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white border border-slate-200 rounded-[24px] p-5 shadow-sm shadow-slate-100 flex items-center gap-4">
+          <div className="bg-indigo-50 border border-indigo-100 p-3 rounded-xl">
+            <CheckCircle2 className="text-indigo-600 w-6 h-6" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-xs text-slate-400 font-bold uppercase tracking-widest block">Task Accomplishment</span>
+            <div className="flex items-baseline gap-1.5 mt-1">
+              <span className="text-xl font-bold text-slate-900">{completedTasksCount}/{totalTasksCount}</span>
+              <span className="text-xs text-indigo-600 font-semibold">({taskProgressPercent}%)</span>
+            </div>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full mt-2.5 overflow-hidden">
+              <div className="bg-indigo-600 h-full rounded-full transition-all duration-500" style={{ width: `${taskProgressPercent}%` }}></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-[24px] p-5 shadow-sm shadow-slate-100 flex items-center gap-4">
+          <div className="bg-orange-50 border border-orange-100 p-3 rounded-xl">
+            <Timer className="text-orange-600 w-6 h-6" />
+          </div>
+          <div className="flex-grow">
+            <span className="text-xs text-slate-400 font-bold uppercase tracking-widest block">Focus Sessions Today</span>
+            <span className="text-2xl font-bold text-slate-900 block mt-1">{focusCount} <span className="text-xs text-slate-500 font-normal">pomodoro(s)</span></span>
+            <span className="text-[10px] text-indigo-600 font-semibold mt-1 inline-block hover:underline cursor-pointer" onClick={() => setActiveTab("focus")}>
+              Launch Timer →
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-[24px] p-5 shadow-sm shadow-slate-100 flex items-center gap-4">
+          <div className="bg-purple-50 border border-purple-100 p-3 rounded-xl">
+            <Calendar className="text-purple-600 w-6 h-6" />
+          </div>
+          <div className="flex-grow">
+            <span className="text-xs text-slate-400 font-bold uppercase tracking-widest block">Calendar Commitments</span>
+            <span className="text-2xl font-bold text-slate-900 block mt-1">{events.length} <span className="text-xs text-slate-500 font-normal">event(s) scheduled</span></span>
+            <span className="text-[10px] text-indigo-600 font-semibold mt-1 inline-block hover:underline cursor-pointer" onClick={() => setActiveTab("calendar")}>
+              View Grid Calendar →
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-[32px] p-5 md:p-6 shadow-sm shadow-slate-100 flex flex-col">
+          <div className="flex items-center justify-between mb-4 border-b border-slate-200 pb-3">
+            <div className="flex items-center gap-2">
+              <Zap className="text-indigo-600 w-5 h-5" />
+              <h2 className="font-display font-semibold text-slate-900 text-md">AI-Optimized Daily Timeline</h2>
+            </div>
+            <button
+              id="optimize-day-btn"
+              onClick={generateDayPlan}
+              disabled={loadingPlan}
+              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2 rounded-full text-xs transition-all shadow-md shadow-indigo-100 active:scale-95 cursor-pointer"
+            >
+              {loadingPlan ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Planning...
+                </>
+              ) : (
+                <>
+                  <Sparkles size={12} />
+                  Optimize Daily Schedule
+                </>
+              )}
+            </button>
+          </div>
+
+          {planError && (
+            <div className="p-3 bg-red-50 text-xs border border-red-100 text-red-600 rounded-xl mb-4 text-center">
+              {planError}
+            </div>
+          )}
+
+          {!dayPlan && !loadingPlan ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-10 text-center space-y-3 px-4">
+              <div className="bg-slate-50 border border-slate-200 p-4 rounded-full text-slate-400">
+                <Compass size={28} className="animate-spin-slow text-indigo-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-slate-800 text-sm">Organize Your Workflow</h3>
+                <p className="text-xs text-slate-500 max-w-sm mt-1">
+                  Click the button above to have your AI coach construct an optimal, realistic chronological day timeline combining your high-priority tasks and fixed events!
+                </p>
+              </div>
+            </div>
+          ) : loadingPlan ? (
+            <div className="flex-1 flex flex-col items-center justify-center py-12 text-center space-y-3">
+              <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+              <p className="text-xs text-slate-500 animate-pulse">Your AI coach is compiling your commitments, allocating rest breaks, and prioritizing high impact work...</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="bg-emerald-50 border border-emerald-100 p-3 rounded-xl text-xs text-emerald-700 flex items-center gap-2">
+                <Sparkles size={14} className="flex-shrink-0 text-emerald-600" />
+                <p><strong className="font-semibold">AI Coach Tip:</strong> {dayPlan.motivationTip}</p>
+              </div>
+
+              <div className="space-y-3 border-l border-slate-200 ml-3 pl-4 relative">
+                {dayPlan.schedule?.map((item, index) => {
+                  let typeColor = "bg-slate-100 text-slate-700";
+                  if (item.type === "focus") typeColor = "bg-emerald-50 text-emerald-700 border border-emerald-100";
+                  if (item.type === "break") typeColor = "bg-blue-50 text-blue-700 border border-blue-100";
+                  if (item.type === "meeting") typeColor = "bg-purple-50 text-purple-700 border border-purple-100";
+
+                  return (
+                    <div key={index} className="relative group">
+                      <div className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-slate-200 group-hover:bg-indigo-600 transition-colors"></div>
+                      <div className="flex items-start justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-100 hover:border-slate-200 transition-all shadow-sm shadow-slate-50">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-mono font-medium text-slate-400 flex items-center gap-1">
+                            <Clock size={10} />
+                            {item.time}
+                          </span>
+                          <h4 className="text-xs font-semibold text-slate-800 leading-snug">{item.title}</h4>
+                        </div>
+                        <span className={`text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${typeColor}`}>
+                          {item.type}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-[32px] p-5 shadow-sm shadow-slate-100">
+            <div className="flex items-center justify-between mb-3.5 pb-2 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="text-red-500 w-4 h-4" />
+                <h3 className="font-display font-semibold text-slate-800 text-xs uppercase tracking-widest">Critical Priorities</h3>
+              </div>
+              <span className="text-[10px] text-slate-400 font-bold">{highPriorityPending.length} pending</span>
+            </div>
+
+            {highPriorityPending.length === 0 ? (
+              <div className="text-center py-6 text-xs text-slate-400">
+                No high priority tasks currently. Awesome job!
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {highPriorityPending.map((task) => (
+                  <div key={task.id} className="flex items-center justify-between p-3 bg-red-50/50 rounded-2xl border border-red-100/60 hover:border-red-200 transition-all">
+                    <div className="min-w-0 pr-2">
+                      <h4 className="text-xs font-medium text-slate-800 truncate">{task.title}</h4>
+                      {task.dueDate && <span className="text-[10px] text-red-600 font-mono mt-0.5 block">Due: {task.dueDate}</span>}
+                    </div>
+                    <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded-md font-semibold uppercase tracking-wider">HIGH</span>
+                  </div>
+                ))}
+                <button
+                  id="go-tasks-btn"
+                  onClick={() => setActiveTab("tasks")}
+                  className="w-full flex items-center justify-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold py-2 text-center border-2 border-dashed border-slate-200 hover:border-indigo-200 rounded-2xl transition-all cursor-pointer"
+                >
+                  Manage All Tasks
+                  <ArrowRight size={10} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-[32px] p-5 shadow-sm shadow-slate-100">
+            <div className="flex items-center justify-between mb-3.5 pb-2 border-b border-slate-200">
+              <div className="flex items-center gap-2">
+                <Calendar className="text-purple-600 w-4 h-4" />
+                <h3 className="font-display font-semibold text-slate-800 text-xs uppercase tracking-widest">Next Appointments</h3>
+              </div>
+              <span className="text-[10px] text-slate-400 font-bold">Upcoming</span>
+            </div>
+
+            {upcomingEvents.length === 0 ? (
+              <div className="text-center py-6 text-xs text-slate-400">Your calendar is empty. Enjoy the head-space!</div>
+            ) : (
+              <div className="space-y-2.5">
+                {upcomingEvents.map((event) => (
+                  <div key={event.id} className="flex items-center gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200 hover:border-slate-300 transition-all">
+                    <div className="w-1 h-8 rounded-full bg-purple-500 flex-shrink-0"></div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-xs font-semibold text-slate-800 truncate">{event.title}</h4>
+                      <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono mt-0.5">
+                        <span>{event.date}</span>
+                        <span>•</span>
+                        <span>{event.startTime} - {event.endTime}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <button
+                  id="go-calendar-btn"
+                  onClick={() => setActiveTab("calendar")}
+                  className="w-full flex items-center justify-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold py-2 text-center border-2 border-dashed border-slate-200 hover:border-indigo-200 rounded-2xl transition-all cursor-pointer"
+                >
+                  Open Scheduler Calendar
+                  <ArrowRight size={10} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   TASKS VIEW
+===================================================================================== */
+
+function TasksView({ tasks, setTasks, userId }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [category, setCategory] = useState("Work");
+  const [dueDate, setDueDate] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [filterPriority, setFilterPriority] = useState("all");
+  const [sortBy, setSortBy] = useState("createdAt");
+
+  const [expandedTaskId, setExpandedTaskId] = useState(null);
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
+  const [generatingSubtasksId, setGeneratingSubtasksId] = useState(null);
+
+  const handleAddTask = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    const newTask = {
+      id: "task_" + Date.now(),
+      title: title.trim(),
+      description: description.trim() || undefined,
+      completed: false,
+      priority,
+      category,
+      dueDate: dueDate || undefined,
+      subtasks: [],
+      userId,
+      createdAt: new Date().toISOString(),
+    };
+
+    setTasks((prev) => [newTask, ...prev]);
+    setTitle("");
+    setDescription("");
+    setPriority("medium");
+    setCategory("Work");
+    setDueDate("");
+    setShowAddForm(false);
+  };
+
+  const handleToggleTask = (id) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+  };
+
+  const handleDeleteTask = (id) => {
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+    if (expandedTaskId === id) setExpandedTaskId(null);
+  };
+
+  const handleAddSubtask = (taskId) => {
+    if (!newSubtaskTitle.trim()) return;
+    const newSub = { id: "sub_" + Date.now(), title: newSubtaskTitle.trim(), completed: false };
+
+    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, subtasks: [...t.subtasks, newSub] } : t)));
+    setNewSubtaskTitle("");
+  };
+
+  const handleToggleSubtask = (taskId, subtaskId) => {
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id === taskId) {
+          const updatedSubs = t.subtasks.map((s) => (s.id === subtaskId ? { ...s, completed: !s.completed } : s));
+          return { ...t, subtasks: updatedSubs };
+        }
+        return t;
+      })
+    );
+  };
+
+  const handleDeleteSubtask = (taskId, subtaskId) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.filter((s) => s.id !== subtaskId) } : t))
+    );
+  };
+
+  const handleAiGenerateSubtasks = async (task) => {
+    setGeneratingSubtasksId(task.id);
+    try {
+      const subtasksTitles = await mockGenerateSubtasks(task.title, task.description);
+      const generatedSubs = subtasksTitles.map((title, i) => ({ id: `ai_sub_${Date.now()}_${i}`, title, completed: false }));
+
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, subtasks: [...t.subtasks, ...generatedSubs] } : t)));
+    } catch (e) {
+      alert("Something went wrong generating subtasks. Please try again.");
+    } finally {
+      setGeneratingSubtasksId(null);
+    }
+  };
+
+  const filteredTasks = tasks
+    .filter((t) => {
+      if (filterStatus === "active") return !t.completed;
+      if (filterStatus === "completed") return t.completed;
+      return true;
+    })
+    .filter((t) => filterCategory === "all" || t.category === filterCategory)
+    .filter((t) => filterPriority === "all" || t.priority === filterPriority)
+    .sort((a, b) => {
+      if (sortBy === "dueDate") {
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      }
+      if (sortBy === "priority") {
+        const priorityWeight = { high: 3, medium: 2, low: 1 };
+        return priorityWeight[b.priority] - priorityWeight[a.priority];
+      }
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+
+  return (
+    <div id="tasks-view" className="space-y-6 max-w-5xl mx-auto pb-12 font-sans text-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-display font-semibold text-slate-900 flex items-center gap-2 tracking-tight">
+            <ListTodo className="text-indigo-600 w-6 h-6" />
+            Task Management Engine
+          </h1>
+          <p className="text-xs text-slate-500">Add milestones, map subtasks, and use AI to break down objectives.</p>
+        </div>
+        <button
+          id="show-add-task-form-btn"
+          onClick={() => setShowAddForm(!showAddForm)}
+          className="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2.5 rounded-full text-xs transition-all shadow-sm shadow-indigo-100 self-start sm:self-center cursor-pointer"
+        >
+          {showAddForm ? "Cancel Form" : (<><Plus size={14} />Create Task Milestone</>)}
+        </button>
+      </div>
+
+      {showAddForm && (
+        <div className="bg-white border border-slate-200 rounded-[28px] p-5 shadow-sm shadow-slate-100 overflow-hidden animate-fade-in-up">
+          <form onSubmit={handleAddTask} className="space-y-4">
+            <h3 className="text-sm font-semibold text-slate-950">Create New Task Milestone</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Task Title *</label>
+                  <input
+                    id="task-title-input"
+                    type="text"
+                    required
+                    placeholder="e.g. Design app mockup or Prepare presentation"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Description (Optional)</label>
+                  <textarea
+                    id="task-desc-input"
+                    placeholder="Details about what needs to be done..."
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all resize-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Priority</label>
+                    <select
+                      id="task-priority-select"
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Category</label>
+                    <select
+                      id="task-category-select"
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-xs text-slate-900 outline-none"
+                    >
+                      <option value="Work">Work</option>
+                      <option value="Personal">Personal</option>
+                      <option value="Health">Health</option>
+                      <option value="Shopping">Shopping</option>
+                      <option value="Finance">Finance</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Due Date</label>
+                  <input
+                    id="task-duedate-input"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs text-slate-900 outline-none"
+                  />
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    id="submit-task-btn"
+                    type="submit"
+                    className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-full text-xs transition-all shadow-md shadow-indigo-100 cursor-pointer"
+                  >
+                    Save Task Milestone
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="bg-white border border-slate-200 rounded-[24px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm shadow-slate-100">
+        <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-200">
+          {["all", "active", "completed"].map((status) => (
+            <button
+              key={status}
+              id={`filter-status-${status}`}
+              onClick={() => setFilterStatus(status)}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-lg transition-all capitalize cursor-pointer ${
+                filterStatus === status ? "bg-white text-indigo-600 shadow-sm border border-slate-200/60" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2.5 items-center">
+          <div className="flex items-center gap-1.5">
+            <Filter size={12} className="text-slate-400" />
+            <select
+              id="filter-category-select"
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] text-slate-600 focus:outline-none"
+            >
+              <option value="all">All Categories</option>
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Health">Health</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Finance">Finance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <select
+              id="filter-priority-select"
+              value={filterPriority}
+              onChange={(e) => setFilterPriority(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] text-slate-600 focus:outline-none"
+            >
+              <option value="all">All Priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <ArrowUpDown size={12} className="text-slate-400" />
+            <select
+              id="sort-by-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[11px] text-slate-600 focus:outline-none"
+            >
+              <option value="createdAt">Newest First</option>
+              <option value="dueDate">Due Date</option>
+              <option value="priority">Priority Rank</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        {filteredTasks.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-[28px] py-12 text-center text-slate-500 px-4 shadow-sm shadow-slate-100">
+            <CheckCircle2 size={32} className="mx-auto mb-2.5 text-indigo-100" />
+            <p className="text-xs font-semibold text-slate-800">No tasks match your filter criteria.</p>
+            <p className="text-[10px] text-slate-500 mt-1">Add tasks to fill your productivity pipeline!</p>
+          </div>
+        ) : (
+          filteredTasks.map((task) => {
+            const isExpanded = expandedTaskId === task.id;
+
+            let priorityBadgeColor = "bg-slate-100 text-slate-600 border border-slate-200";
+            if (task.priority === "high") priorityBadgeColor = "bg-rose-50 text-rose-600 border border-rose-100";
+            if (task.priority === "medium") priorityBadgeColor = "bg-amber-50 text-amber-600 border border-amber-100";
+            if (task.priority === "low") priorityBadgeColor = "bg-indigo-50 text-indigo-600 border border-indigo-100";
+
+            const completedSubsCount = task.subtasks.filter((s) => s.completed).length;
+            const totalSubsCount = task.subtasks.length;
+
+            return (
+              <div
+                key={task.id}
+                className={`bg-white border transition-all rounded-2xl overflow-hidden ${
+                  isExpanded ? "border-indigo-400 shadow-sm" : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <div className="p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <button
+                      id={`toggle-task-${task.id}`}
+                      type="button"
+                      onClick={() => handleToggleTask(task.id)}
+                      className="text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    >
+                      {task.completed ? <CheckCircle2 size={20} className="text-indigo-600 animate-pulse" /> : <Circle size={20} />}
+                    </button>
+
+                    <div className="min-w-0 flex-1" onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}>
+                      <h3 className={`text-xs font-semibold truncate cursor-pointer ${task.completed ? "text-slate-400 line-through" : "text-slate-800"}`}>
+                        {task.title}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-500 font-mono">
+                          {task.category}
+                        </span>
+                        {task.dueDate && (
+                          <span className="text-[9px] text-slate-500 flex items-center gap-1 font-mono">
+                            <Calendar size={10} />
+                            {task.dueDate}
+                          </span>
+                        )}
+                        {totalSubsCount > 0 && (
+                          <span className="text-[9px] text-indigo-600 font-semibold font-mono">
+                            Subtasks: {completedSubsCount}/{totalSubsCount}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className={`text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${priorityBadgeColor}`}>
+                      {task.priority}
+                    </span>
+
+                    <button
+                      id={`expand-task-${task.id}`}
+                      onClick={() => setExpandedTaskId(isExpanded ? null : task.id)}
+                      className="text-slate-400 hover:text-slate-800 p-1 rounded-md transition-colors cursor-pointer"
+                    >
+                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    </button>
+
+                    <button
+                      id={`delete-task-${task.id}`}
+                      onClick={() => handleDeleteTask(task.id)}
+                      className="text-slate-400 hover:text-rose-600 p-1 rounded-md transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="bg-slate-50/50 border-t border-slate-200 px-4 py-4 space-y-4 animate-fade-in">
+                    {task.description && (
+                      <div>
+                        <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-1">Details & Description</span>
+                        <p className="text-xs text-slate-600 leading-relaxed bg-white p-3 rounded-xl border border-slate-200">{task.description}</p>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">Subtask breakdown</span>
+                        <button
+                          id={`ai-gen-subs-${task.id}`}
+                          onClick={() => handleAiGenerateSubtasks(task)}
+                          disabled={generatingSubtasksId === task.id}
+                          className="flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 text-indigo-600 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer"
+                        >
+                          {generatingSubtasksId === task.id ? (
+                            <>
+                              <div className="w-3 h-3 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                              AI Structuring...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles size={10} />
+                              Auto-Breakdown (AI)
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {task.subtasks.length > 0 && (
+                        <div className="space-y-1.5 pl-1.5">
+                          {task.subtasks.map((sub) => (
+                            <div key={sub.id} className="flex items-center justify-between bg-white p-2.5 rounded-lg border border-slate-200 hover:border-slate-300 transition-all">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  id={`toggle-sub-${sub.id}`}
+                                  onClick={() => handleToggleSubtask(task.id, sub.id)}
+                                  className="text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                >
+                                  {sub.completed ? (
+                                    <div className="w-4 h-4 bg-indigo-50 border border-indigo-200 rounded flex items-center justify-center text-indigo-600">
+                                      <Check size={10} strokeWidth={3} />
+                                    </div>
+                                  ) : (
+                                    <div className="w-4 h-4 border border-slate-300 rounded hover:border-indigo-500"></div>
+                                  )}
+                                </button>
+                                <span className={`text-[11px] ${sub.completed ? "text-slate-400 line-through" : "text-slate-700"}`}>{sub.title}</span>
+                              </div>
+                              <button
+                                id={`delete-sub-${sub.id}`}
+                                onClick={() => handleDeleteSubtask(task.id, sub.id)}
+                                className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
+                        <input
+                          id="new-subtask-title-input"
+                          type="text"
+                          placeholder="Add action step..."
+                          value={newSubtaskTitle}
+                          onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleAddSubtask(task.id);
+                          }}
+                          className="flex-1 bg-white border border-slate-200 focus:border-indigo-500 rounded-lg px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 outline-none"
+                        />
+                        <button
+                          id="add-subtask-btn"
+                          onClick={() => handleAddSubtask(task.id)}
+                          className="bg-slate-100 hover:bg-slate-250 text-slate-700 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          Add Step
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   NOTES VIEW
+===================================================================================== */
+
+function NotesView({ notes, setNotes, userId }) {
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [activeNote, setActiveNote] = useState(null);
+
+  const handleCreateNote = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    const newNote = { id: `note_${Date.now()}`, title: title.trim(), content: content.trim(), createdAt: new Date().toISOString(), userId };
+
+    setNotes((prev) => [newNote, ...prev]);
+    setTitle("");
+    setContent("");
+    setShowForm(false);
+  };
+
+  const handleDeleteNote = (id, e) => {
+    e.stopPropagation();
+    if (window.confirm("Are you sure you want to delete this note?")) {
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+      if (activeNote?.id === id) setActiveNote(null);
+    }
+  };
+
+  const filteredNotes = notes.filter(
+    (n) => n.title.toLowerCase().includes(search.toLowerCase()) || n.content.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div id="notes-view" className="space-y-6 max-w-5xl mx-auto pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="text-2xl font-display font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+            <FileText className="text-indigo-600 w-6 h-6" />
+            Knowledge & Notes
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">Capture reference materials, ideas, and system logs securely in your sandbox storage.</p>
+        </div>
+        <button
+          id="create-note-toggle"
+          onClick={() => { setShowForm(!showForm); setActiveNote(null); }}
+          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2.5 rounded-xl text-xs transition-all shadow-sm shadow-indigo-100 active:scale-95 cursor-pointer self-start sm:self-auto"
+        >
+          {showForm ? <X size={14} /> : <Plus size={14} />}
+          {showForm ? "Cancel Note" : "Create First Note"}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="md:col-span-4 space-y-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 text-slate-400 w-4 h-4" />
+            <input
+              type="text"
+              placeholder="Search reference notes..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-xl pl-9 pr-4 py-2 text-xs outline-none transition-all"
+            />
+          </div>
+
+          <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
+            {filteredNotes.length === 0 ? (
+              <div className="text-center py-12 bg-white border border-slate-200 rounded-2xl px-4">
+                <FileText size={28} className="mx-auto mb-2 text-slate-300" />
+                <p className="text-xs text-slate-400 font-medium">No reference notes found.</p>
+              </div>
+            ) : (
+              filteredNotes.map((note) => (
+                <div
+                  id={`note-item-${note.id}`}
+                  key={note.id}
+                  onClick={() => { setActiveNote(note); setShowForm(false); }}
+                  className={`p-4 rounded-2xl border text-left cursor-pointer transition-all ${
+                    activeNote?.id === note.id ? "bg-indigo-50/60 border-indigo-200" : "bg-white border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-slate-900 truncate flex-1">{note.title}</h3>
+                    <button
+                      id={`delete-note-btn-${note.id}`}
+                      onClick={(e) => handleDeleteNote(note.id, e)}
+                      className="text-slate-400 hover:text-red-500 p-0.5 rounded transition-colors"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-500 line-clamp-2 mt-1">{note.content || "Empty contents"}</p>
+                  <span className="text-[9px] text-slate-400 font-mono block mt-2.5">{new Date(note.createdAt).toLocaleDateString()}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="md:col-span-8">
+          {showForm ? (
+            <form onSubmit={handleCreateNote} className="bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-sm shadow-slate-100 animate-fade-in-up">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <Edit3 size={15} className="text-indigo-600" />
+                Draft New Note
+              </h3>
+
+              <div className="space-y-3.5">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Note Title</label>
+                  <input
+                    id="new-note-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="E.g. System Blueprint Configuration"
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs outline-none transition-all font-medium"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Contents</label>
+                  <textarea
+                    id="new-note-content"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Write details, thoughts, code blocks or specifications..."
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-3 text-xs outline-none transition-all h-60 resize-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  id="save-note-btn"
+                  type="submit"
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2.5 rounded-xl text-xs transition-all shadow-md shadow-indigo-100 active:scale-95 cursor-pointer"
+                >
+                  Save Sandbox Note
+                </button>
+              </div>
+            </form>
+          ) : activeNote ? (
+            <div className="bg-white border border-slate-200 rounded-3xl p-6 space-y-5 shadow-sm shadow-slate-100 min-h-[350px] flex flex-col justify-between animate-fade-in">
+              <div className="space-y-4">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 font-display">{activeNote.title}</h2>
+                    <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">Saved on {new Date(activeNote.createdAt).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap font-sans">{activeNote.content}</div>
+              </div>
+              <div className="bg-slate-50 border border-slate-150 p-3.5 rounded-2xl flex items-start gap-2 text-[11px] text-slate-500">
+                <Sparkles size={14} className="text-indigo-600 flex-shrink-0 mt-0.5" />
+                <p>
+                  Use the <strong className="font-semibold text-slate-700">AI Coach tab</strong> to ask your assistant to summarize, analyze, or extend this note!
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center min-h-[350px] flex flex-col items-center justify-center space-y-4">
+              <div className="bg-slate-50 border border-slate-200 p-4 rounded-full text-slate-400">
+                <FileText size={32} className="text-indigo-400" />
+              </div>
+              <div className="space-y-1 max-w-sm">
+                <h3 className="font-semibold text-slate-800 text-sm">Select or Create a Note</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Every page starts clean to keep your focus uncluttered. Select an existing note from the list or create a new one to begin capturing ideas.
+                </p>
+              </div>
+              <button
+                id="create-note-placeholder-btn"
+                onClick={() => setShowForm(true)}
+                className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-600 hover:bg-indigo-100 font-semibold px-4 py-2 rounded-xl text-xs transition-all cursor-pointer"
+              >
+                <Plus size={13} />
+                Create First Note
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   GOALS VIEW
+===================================================================================== */
+
+function GoalsView({ goals, setGoals, userId }) {
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Personal");
+  const [targetDate, setTargetDate] = useState("");
+
+  const handleCreateGoal = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    const newGoal = {
+      id: `goal_${Date.now()}`,
+      title: title.trim(),
+      category,
+      targetDate: targetDate || new Date().toISOString().split("T")[0],
+      completed: false,
+      userId,
+      createdAt: new Date().toISOString(),
+    };
+
+    setGoals((prev) => [newGoal, ...prev]);
+    setTitle("");
+    setTargetDate("");
+    setShowForm(false);
+  };
+
+  const handleToggleGoal = (id) => {
+    setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, completed: !g.completed } : g)));
+  };
+
+  const handleDeleteGoal = (id) => {
+    if (window.confirm("Are you sure you want to delete this goal?")) {
+      setGoals((prev) => prev.filter((g) => g.id !== id));
+    }
+  };
+
+  const completedCount = goals.filter((g) => g.completed).length;
+  const totalCount = goals.length;
+  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  return (
+    <div id="goals-view" className="space-y-6 max-w-4xl mx-auto pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="text-2xl font-display font-semibold text-slate-900 tracking-tight flex items-center gap-2">
+            <Target className="text-indigo-600 w-6 h-6" />
+            Strategic Goals
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">Establish long-term aspirations, compound monthly metrics, and review career or wellness trajectories.</p>
+        </div>
+        <button
+          id="create-goal-toggle"
+          onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2.5 rounded-xl text-xs transition-all shadow-sm shadow-indigo-100 active:scale-95 cursor-pointer self-start sm:self-auto"
+        >
+          {showForm ? <X size={14} /> : <Plus size={14} />}
+          {showForm ? "Cancel Goal" : "Establish First Goal"}
+        </button>
+      </div>
+
+      {totalCount > 0 && (
+        <div className="bg-white border border-slate-200 rounded-3xl p-5 md:p-6 shadow-sm shadow-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest block">Objective Accomplishment Rate</span>
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <CheckCircle2 className="text-emerald-500 w-5 h-5" />
+              {completedCount} of {totalCount} strategic goals accomplished ({progressPercent}%)
+            </h2>
+          </div>
+          <div className="w-full md:w-64">
+            <div className="flex justify-between text-[10px] font-mono text-slate-400 font-semibold mb-1.5">
+              <span>PROGRESS</span>
+              <span>{progressPercent}%</span>
+            </div>
+            <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden border border-slate-150">
+              <div className="bg-emerald-500 h-full rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }}></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        {showForm && (
+          <div className="md:col-span-4 h-fit">
+            <form onSubmit={handleCreateGoal} className="bg-white border border-slate-200 rounded-3xl p-5 space-y-4 shadow-sm shadow-slate-100 animate-fade-in-up">
+              <h3 className="text-sm font-semibold text-slate-900">Define New Objective</h3>
+
+              <div className="space-y-3.5">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Goal Name</label>
+                  <input
+                    id="new-goal-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="E.g. Clear AWS Certified Cloud Practitioner"
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-xs outline-none transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Category</label>
+                  <select
+                    id="new-goal-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-xs outline-none transition-all font-medium"
+                  >
+                    <option value="Personal">Personal</option>
+                    <option value="Career">Career</option>
+                    <option value="Health">Health</option>
+                    <option value="Financial">Financial</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Target Accomplish Date</label>
+                  <input
+                    id="new-goal-date"
+                    type="date"
+                    value={targetDate}
+                    onChange={(e) => setTargetDate(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs outline-none transition-all"
+                    required
+                  />
+                </div>
+              </div>
+
+              <button
+                id="save-goal-btn"
+                type="submit"
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl text-xs transition-all shadow-md shadow-indigo-100 active:scale-95 cursor-pointer mt-2"
+              >
+                Establish Sandbox Goal
+              </button>
+            </form>
+          </div>
+        )}
+
+        <div className={showForm ? "md:col-span-8 space-y-3.5" : "md:col-span-12 space-y-3.5"}>
+          {goals.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center flex flex-col items-center justify-center space-y-4">
+              <div className="bg-slate-50 border border-slate-200 p-4 rounded-full text-slate-400">
+                <Target size={32} className="text-indigo-400" />
+              </div>
+              <div className="space-y-1 max-w-sm">
+                <h3 className="font-semibold text-slate-800 text-sm">Your Goal board starts clean</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Establish short-term objectives or high-impact aspirations. All data remains saved locally to optimize analytics.
+                </p>
+              </div>
+              {!showForm && (
+                <button
+                  id="create-goal-placeholder-btn"
+                  onClick={() => setShowForm(true)}
+                  className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-600 hover:bg-indigo-100 font-semibold px-4 py-2 rounded-xl text-xs transition-all cursor-pointer"
+                >
+                  <Plus size={13} />
+                  Establish First Goal
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {goals.map((goal) => {
+                let badgeColor = "bg-slate-100 text-slate-600 border-slate-200";
+                if (goal.category === "Career") badgeColor = "bg-indigo-50 text-indigo-700 border-indigo-100";
+                if (goal.category === "Health") badgeColor = "bg-emerald-50 text-emerald-700 border-emerald-100";
+                if (goal.category === "Financial") badgeColor = "bg-amber-50 text-amber-700 border-amber-100";
+
+                return (
+                  <div
+                    id={`goal-item-${goal.id}`}
+                    key={goal.id}
+                    className={`bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all relative ${
+                      goal.completed ? "border-slate-150 bg-slate-50/50" : "border-slate-200 hover:border-slate-300"
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${badgeColor}`}>{goal.category}</span>
+                        <button id={`delete-goal-btn-${goal.id}`} onClick={() => handleDeleteGoal(goal.id)} className="text-slate-400 hover:text-red-500 p-1">
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+
+                      <h3 className={`text-xs font-semibold text-slate-900 leading-snug ${goal.completed ? "line-through text-slate-400" : ""}`}>{goal.title}</h3>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-4 mt-4 flex items-center justify-between">
+                      <span className="text-[9px] text-slate-400 font-mono flex items-center gap-1">
+                        <Calendar size={11} />
+                        Target: {goal.targetDate}
+                      </span>
+                      <button
+                        id={`toggle-goal-btn-${goal.id}`}
+                        onClick={() => handleToggleGoal(goal.id)}
+                        className={`text-[10px] font-semibold rounded-lg px-2.5 py-1 cursor-pointer transition-all ${
+                          goal.completed ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-indigo-50 text-indigo-600 border border-indigo-100 hover:bg-indigo-100"
+                        }`}
+                      >
+                        {goal.completed ? "Completed" : "Mark Achieved"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   CALENDAR VIEW
+===================================================================================== */
+
+function CalendarView({ events, setEvents, tasks, userId }) {
+  const [currentDate, setCurrentDate] = useState(new Date(2026, 6, 8));
+  const [selectedDateStr, setSelectedDateStr] = useState("2026-07-08");
+  const [showAddEventModal, setShowAddEventModal] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("10:00");
+  const [color, setColor] = useState("purple");
+
+  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  const firstDayOfMonth = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
+  const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
+
+  const handleAddEvent = (e) => {
+    e.preventDefault();
+    if (!title.trim() || !selectedDateStr) return;
+
+    const newEvent = { id: "event_" + Date.now(), title: title.trim(), description: description.trim() || undefined, date: selectedDateStr, startTime, endTime, color, userId };
+
+    setEvents((prev) => [...prev, newEvent]);
+    setTitle("");
+    setDescription("");
+    setStartTime("09:00");
+    setEndTime("10:00");
+    setColor("purple");
+    setShowAddEventModal(false);
+  };
+
+  const handleDeleteEvent = (id) => setEvents((prev) => prev.filter((e) => e.id !== id));
+
+  const cells = [];
+  const prevMonthDays = new Date(year, month, 0).getDate();
+  for (let i = firstDayOfMonth - 1; i >= 0; i--) cells.push(new Date(year, month - 1, prevMonthDays - i));
+  for (let i = 1; i <= daysInMonth; i++) cells.push(new Date(year, month, i));
+  const remainingCells = 42 - cells.length;
+  for (let i = 1; i <= remainingCells; i++) cells.push(new Date(year, month + 1, i));
+
+  const formatDateString = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const getColorClasses = (c) => {
+    switch (c) {
+      case "purple": return "bg-purple-50 text-purple-700 border border-purple-150";
+      case "blue": return "bg-blue-50 text-blue-700 border border-blue-150";
+      case "green": return "bg-emerald-50 text-emerald-700 border border-emerald-150";
+      case "amber": return "bg-amber-50 text-amber-700 border border-amber-150";
+      default: return "bg-slate-50 text-slate-700 border border-slate-200";
+    }
+  };
+
+  const selectedEvents = events.filter((e) => e.date === selectedDateStr).sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const selectedTasks = tasks.filter((t) => t.dueDate === selectedDateStr && !t.completed);
+
+  return (
+    <div id="calendar-view" className="space-y-6 max-w-5xl mx-auto pb-12 font-sans text-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-display font-semibold text-slate-900 flex items-center gap-2 tracking-tight">
+            <Calendar className="text-indigo-600 w-6 h-6" />
+            Productivity Scheduler
+          </h1>
+          <p className="text-xs text-slate-500">Map appointments and view active tasks side-by-side chronologically.</p>
+        </div>
+        <div className="flex items-center gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl">
+          <button id="prev-month-btn" onClick={handlePrevMonth} className="p-1 hover:text-indigo-600 text-slate-450 transition-colors cursor-pointer">
+            <ChevronLeft size={18} />
+          </button>
+          <span className="text-xs font-semibold text-slate-800 px-2 min-w-32 text-center">{months[month]} {year}</span>
+          <button id="next-month-btn" onClick={handleNextMonth} className="p-1 hover:text-indigo-600 text-slate-450 transition-colors cursor-pointer">
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-[28px] p-4 shadow-sm shadow-slate-100 flex flex-col">
+          <div className="grid grid-cols-7 text-center mb-2">
+            {daysOfWeek.map((d) => (
+              <span key={d} className="text-[10px] font-bold uppercase tracking-wider text-slate-400 py-1">{d}</span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 flex-1">
+            {cells.map((cell, idx) => {
+              const cellDateStr = formatDateString(cell);
+              const isSelected = selectedDateStr === cellDateStr;
+              const isCurrentMonth = cell.getMonth() === month;
+
+              const dayEvents = events.filter((e) => e.date === cellDateStr);
+              const dayTasks = tasks.filter((t) => t.dueDate === cellDateStr && !t.completed);
+
+              return (
+                <div
+                  key={idx}
+                  id={`calendar-cell-${cellDateStr}`}
+                  onClick={() => setSelectedDateStr(cellDateStr)}
+                  className={`min-h-[75px] md:min-h-[90px] p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected ? "border-indigo-600 bg-indigo-50/30 shadow-sm" : isCurrentMonth ? "bg-slate-50 border-slate-150 hover:border-slate-350" : "bg-slate-50/30 border-slate-100 opacity-30"
+                  }`}
+                >
+                  <span className={`text-[10px] font-mono font-bold ${isSelected ? "text-indigo-600" : isCurrentMonth ? "text-slate-800" : "text-slate-400"}`}>
+                    {cell.getDate()}
+                  </span>
+
+                  <div className="space-y-1 mt-1 flex-1 flex flex-col justify-end">
+                    {dayEvents.slice(0, 2).map((e) => (
+                      <div
+                        key={e.id}
+                        className={`text-[8px] font-semibold px-1 py-0.5 rounded truncate leading-none ${
+                          e.color === "purple" ? "bg-purple-50 text-purple-700 border border-purple-100" :
+                          e.color === "blue" ? "bg-blue-50 text-blue-700 border border-blue-100" :
+                          e.color === "green" ? "bg-emerald-50 text-emerald-700 border border-emerald-100" :
+                          "bg-amber-50 text-amber-700 border border-amber-100"
+                        }`}
+                      >
+                        {e.title}
+                      </div>
+                    ))}
+                    {dayEvents.length > 2 && <div className="text-[7px] text-slate-400 text-right pr-0.5">+{dayEvents.length - 2} more</div>}
+                    {dayTasks.length > 0 && (
+                      <div className="flex items-center gap-1 text-[8px] text-indigo-600 font-semibold mt-0.5 bg-indigo-50 px-1 py-0.5 rounded border border-indigo-100 max-w-fit leading-none truncate">
+                        <ListTodo size={8} />
+                        {dayTasks.length} Due
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-[28px] p-5 shadow-sm shadow-slate-100 flex flex-col">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+            <div className="space-y-0.5">
+              <span className="block text-[9px] text-slate-400 font-bold tracking-widest uppercase">SCHEDULE DETAIL</span>
+              <span className="text-xs font-bold text-slate-800">{selectedDateStr}</span>
+            </div>
+            <button
+              id="open-add-event-modal-btn"
+              onClick={() => setShowAddEventModal(true)}
+              className="p-2 bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-100 hover:border-transparent rounded-lg transition-all cursor-pointer"
+            >
+              <Plus size={14} />
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-4 overflow-y-auto max-h-[360px] pr-1">
+            <div className="space-y-2">
+              <span className="block text-[9px] text-slate-400 font-bold tracking-wider uppercase mb-1">Calendar Appointments</span>
+              {selectedEvents.length === 0 ? (
+                <p className="text-xs text-slate-500 italic bg-slate-50 p-3 rounded-xl border border-slate-200">No appointments today. Add some events!</p>
+              ) : (
+                selectedEvents.map((event) => (
+                  <div key={event.id} className={`p-3 rounded-xl ${getColorClasses(event.color)} flex items-start justify-between gap-3`}>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h4 className="text-xs font-semibold truncate text-slate-900">{event.title}</h4>
+                      <div className="flex items-center gap-1.5 text-[9px] font-mono opacity-80">
+                        <Clock size={10} />
+                        <span>{event.startTime} - {event.endTime}</span>
+                      </div>
+                      {event.description && <p className="text-[10px] opacity-75 leading-relaxed mt-1 break-words">{event.description}</p>}
+                    </div>
+                    <button
+                      id={`delete-event-${event.id}`}
+                      onClick={() => handleDeleteEvent(event.id)}
+                      className="text-slate-450 hover:text-rose-600 p-1 rounded-lg transition-colors flex-shrink-0 cursor-pointer"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <span className="block text-[9px] text-slate-400 font-bold tracking-wider uppercase mb-1">Uncompleted Tasks Due Today</span>
+              {selectedTasks.length === 0 ? (
+                <p className="text-xs text-slate-500 italic bg-slate-50 p-3 rounded-xl border border-slate-200">No pending task deadlines for this date.</p>
+              ) : (
+                selectedTasks.map((task) => (
+                  <div key={task.id} className="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-xl">
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[9px] font-mono font-medium text-indigo-600 uppercase tracking-wider">{task.category}</span>
+                      <h4 className="text-xs text-slate-800 truncate font-semibold mt-0.5">{task.title}</h4>
+                    </div>
+                    <span className="text-[8px] font-semibold bg-rose-50 text-rose-600 px-1.5 py-0.5 rounded border border-rose-100">{task.priority}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {showAddEventModal && (
+        <div id="add-event-modal-backdrop" className="fixed inset-0 bg-slate-950/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white border border-slate-200 rounded-[28px] p-5 md:p-6 max-w-sm w-full space-y-4 shadow-xl relative animate-modal-pop">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <h3 className="text-sm font-semibold text-slate-900">Schedule Calendar Event</h3>
+              <button id="close-add-event-modal-btn" onClick={() => setShowAddEventModal(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddEvent} className="space-y-3 text-xs text-slate-800">
+              <div>
+                <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Appointment Title *</label>
+                <input
+                  id="event-title-input"
+                  type="text"
+                  required
+                  placeholder="e.g. Sync session or Lunch meeting"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2 text-slate-900 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Description (Optional)</label>
+                <textarea
+                  id="event-desc-input"
+                  placeholder="Notes about location or conference url..."
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2 text-slate-900 outline-none resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Start Time</label>
+                  <input
+                    id="event-start-input"
+                    type="time"
+                    required
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2 text-slate-900 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">End Time</label>
+                  <input
+                    id="event-end-input"
+                    type="time"
+                    required
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2 text-slate-900 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-slate-400 uppercase font-bold mb-1">Category Color</label>
+                <div className="flex gap-2.5 pt-1">
+                  {["purple", "blue", "green", "amber"].map((col) => {
+                    let btnColor = "bg-purple-500 ring-purple-400/40";
+                    if (col === "blue") btnColor = "bg-blue-500 ring-blue-400/40";
+                    if (col === "green") btnColor = "bg-emerald-500 ring-emerald-400/40";
+                    if (col === "amber") btnColor = "bg-amber-500 ring-amber-400/40";
+
+                    return (
+                      <button
+                        key={col}
+                        id={`select-color-${col}`}
+                        type="button"
+                        onClick={() => setColor(col)}
+                        className={`w-6 h-6 rounded-full cursor-pointer transition-all ${btnColor} ${color === col ? "ring-4 scale-110" : "opacity-65 hover:opacity-100"}`}
+                      ></button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  id="save-event-btn"
+                  type="submit"
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-full text-xs transition-all shadow-md shadow-indigo-100 cursor-pointer"
+                >
+                  Confirm Event Appointment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =====================================================================================
+   FOCUS TIMER VIEW
+===================================================================================== */
+
+function FocusTimerView({ tasks, onSessionComplete }) {
+  const [mode, setMode] = useState("focus");
+  const [selectedTaskId, setSelectedTaskId] = useState("");
+
+  const [timerSettings, setTimerSettings] = useState({ focus: 25 * 60, shortBreak: 5 * 60, longBreak: 15 * 60 });
+
+  const loadTimerSettings = () => {
+    const activeUserStr = localStorage.getItem("ai_productivity_active_user");
+    let userId = "demo-user-id";
+    if (activeUserStr) {
+      try { userId = JSON.parse(activeUserStr).id; } catch (e) {}
+    }
+    const savedFocus = localStorage.getItem(`pref_focus_dur_${userId}`);
+    const savedShort = localStorage.getItem(`pref_short_dur_${userId}`);
+    const savedLong = localStorage.getItem(`pref_long_dur_${userId}`);
+
+    setTimerSettings({
+      focus: (savedFocus ? parseInt(savedFocus, 10) : 25) * 60,
+      shortBreak: (savedShort ? parseInt(savedShort, 10) : 5) * 60,
+      longBreak: (savedLong ? parseInt(savedLong, 10) : 15) * 60,
+    });
+  };
+
+  useEffect(() => {
+    loadTimerSettings();
+    const handleUpdate = () => loadTimerSettings();
+    window.addEventListener("settings_updated", handleUpdate);
+    return () => window.removeEventListener("settings_updated", handleUpdate);
+  }, []);
+
+  const modeDurations = timerSettings;
+
+  const [timeLeft, setTimeLeft] = useState(modeDurations.focus);
+  const [isRunning, setIsRunning] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+
+  const timerRef = useRef(null);
+  const totalDuration = modeDurations[mode];
+
+  useEffect(() => {
+    setIsRunning(false);
+    setTimeLeft(modeDurations[mode]);
+    if (timerRef.current) clearInterval(timerRef.current);
+  }, [mode, timerSettings]);
+
+  useEffect(() => {
+    if (isRunning) {
+      timerRef.current = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev <= 1) {
+            handleTimerComplete();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else if (timerRef.current) {
+      clearInterval(timerRef.current);
+    }
+
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [isRunning]);
+
+  const toggleTimer = () => setIsRunning(!isRunning);
+  const resetTimer = () => { setIsRunning(false); setTimeLeft(modeDurations[mode]); };
+
+  const playCompletionSound = () => {
+    if (isMuted) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+
+      const playBeep = (freq, startTime, duration) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.2, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+      };
+
+      const now = ctx.currentTime;
+      playBeep(523.25, now, 0.15);
+      playBeep(659.25, now + 0.15, 0.25);
+    } catch (e) {
+      console.warn("Audio synthesizer not supported in current frame context", e);
+    }
+  };
+
+  const handleTimerComplete = () => {
+    setIsRunning(false);
+    playCompletionSound();
+
+    if (mode === "focus") {
+      onSessionComplete(selectedTaskId || undefined);
+      setMode("shortBreak");
+    } else {
+      setMode("focus");
+    }
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  };
+
+  const radius = 95;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (timeLeft / totalDuration) * circumference;
+
+  const currentFocusTask = tasks.find((t) => t.id === selectedTaskId);
+
+  return (
+    <div id="focus-timer-view" className="space-y-6 max-w-xl mx-auto pb-12 font-sans text-slate-800 flex flex-col items-center">
+      <div className="text-center space-y-1.5 w-full border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-display font-semibold text-slate-900 flex items-center justify-center gap-2 tracking-tight">
+          <Brain className="text-indigo-600 w-6 h-6 animate-pulse" />
+          Aesthetic Focus Center
+        </h1>
+        <p className="text-xs text-slate-500">Lock in deep work blocks, clear distractions, and play sound notifications.</p>
+      </div>
+
+      <div className="flex bg-slate-50 border border-slate-200 p-1.5 rounded-2xl w-full max-w-sm gap-1 shadow-sm">
+        <button
+          id="mode-btn-focus"
+          onClick={() => setMode("focus")}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            mode === "focus" ? "bg-indigo-600 text-white font-bold shadow-sm" : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Focus size={13} />
+          Focus 25m
+        </button>
+        <button
+          id="mode-btn-short-break"
+          onClick={() => setMode("shortBreak")}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            mode === "shortBreak" ? "bg-indigo-100/60 text-indigo-700 font-bold border border-indigo-100" : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Coffee size={13} />
+          Break 5m
+        </button>
+        <button
+          id="mode-btn-long-break"
+          onClick={() => setMode("longBreak")}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            mode === "longBreak" ? "bg-indigo-100/60 text-indigo-700 font-bold border border-indigo-100" : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <Timer size={13} />
+          Break 15m
+        </button>
+      </div>
+
+      <div className="relative flex items-center justify-center my-6">
+        <svg className="w-64 h-64 -rotate-90">
+          <circle cx="128" cy="128" r={radius} className="stroke-slate-100 fill-transparent" strokeWidth="6" />
+          <circle
+            cx="128"
+            cy="128"
+            r={radius}
+            className={`fill-transparent transition-all duration-300 ${mode === "focus" ? "stroke-indigo-600" : "stroke-indigo-400"}`}
+            strokeWidth="6"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            strokeLinecap="round"
+          />
+        </svg>
+
+        <div className="absolute text-center space-y-1">
+          <span className="block text-[10px] font-mono tracking-widest text-slate-400 uppercase font-bold">
+            {mode === "focus" ? "FOCUSING" : "REST BREAK"}
+          </span>
+          <span className="block text-4xl font-display font-extrabold text-slate-900 tracking-tighter">{formatTime(timeLeft)}</span>
+          <button id="toggle-mute-btn" onClick={() => setIsMuted(!isMuted)} className="inline-flex text-slate-400 hover:text-slate-600 p-1 rounded transition-colors cursor-pointer">
+            {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <button id="reset-timer-btn" onClick={resetTimer} className="p-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-2xl text-slate-500 hover:text-slate-850 transition-all shadow-sm active:scale-95 cursor-pointer">
+          <RotateCcw size={18} />
+        </button>
+
+        <button
+          id="toggle-timer-btn"
+          onClick={toggleTimer}
+          className={`px-8 py-3.5 rounded-full font-bold text-sm tracking-tight transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer ${
+            mode === "focus" ? "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-100" : "bg-indigo-100 hover:bg-indigo-200 text-indigo-700"
+          }`}
+        >
+          {isRunning ? (<><Pause size={16} fill="currentColor" />Pause Session</>) : (<><Play size={16} fill="currentColor" />Begin Session</>)}
+        </button>
+      </div>
+
+      {mode === "focus" && (
+        <div className="w-full max-w-sm space-y-2 bg-white border border-slate-200 rounded-2xl p-4 mt-4 shadow-sm shadow-slate-100">
+          <div className="flex items-center gap-1.5 border-b border-slate-200 pb-1.5">
+            <CheckCircle2 size={13} className="text-indigo-600" />
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Associate Active Task</label>
+          </div>
+
+          <select
+            id="associate-task-select"
+            value={selectedTaskId}
+            onChange={(e) => setSelectedTaskId(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 focus:outline-none"
+          >
+            <option value="">-- Complete task without association --</option>
+            {tasks.filter((t) => !t.completed).map((task) => (
+              <option key={task.id} value={task.id}>[{task.category.toUpperCase()}] {task.title}</option>
+            ))}
+          </select>
+
+          {currentFocusTask && (
+            <div className="p-2.5 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center gap-2 text-[10px] text-indigo-600 leading-snug">
+              <Flame size={12} className="animate-pulse flex-shrink-0" />
+              <span>While this runs, you're locked into completing <strong className="font-semibold">"{currentFocusTask.title}"</strong>. Block social tabs and stay calm!</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* =====================================================================================
+   AI COACH VIEW
+===================================================================================== */
+
+function AiCoachView({ tasks, events, focusSessionsCompleted, userId }) {
+  const [messages, setMessages] = useState([
+    {
+      id: "welcome",
+      role: "model",
+      text: "Hello! I am your AI Productivity Coach. I can analyze your active task board, fixed calendar commitments, and recent pomodoro sessions to help you craft optimal workflows, beat procrastination, and sequence your tasks. What can we optimize today?",
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    },
+  ]);
+  const [inputText, setInputText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [aiSettings, setAiSettings] = useState(() => loadAiSettings(userId));
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    const refresh = () => setAiSettings(loadAiSettings(userId));
+    refresh();
+    window.addEventListener("settings_updated", refresh);
+    return () => window.removeEventListener("settings_updated", refresh);
+  }, [userId]);
+
+  const activeProvider = AI_PROVIDERS.find((p) => p.id === aiSettings.provider) || AI_PROVIDERS[0];
+  const activeKey = aiSettings.keys?.[activeProvider.id] || "";
+  const isLive = Boolean(activeKey);
+
+  const quickActions = [
+    { label: "Suggest high-impact task to do next", prompt: "Look at my current tasks, focus count, and calendar, and suggest exactly one high-impact task I should tackle right now and why." },
+    { label: "Give me a 5-minute break exercise", prompt: "I just finished a focus session. Provide a unique, refreshing 5-minute physical or mental micro-stretch routine to recharge." },
+    { label: "Sequence my uncompleted tasks", prompt: "Draft a realistic, chronological sequence for all my uncompleted tasks so that I can finish them without burning out." },
+    { label: "Help me beat procrastination", prompt: "I am feeling stuck on an important task and procrastinating. Give me an immediate 3-step actionable strategy to get started." },
+  ];
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  const handleSendMessage = async (textToSend) => {
+    if (!textToSend.trim() || loading) return;
+
+    const userMsg = { id: "user_" + Date.now(), role: "user", text: textToSend.trim(), timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInputText("");
+    setLoading(true);
+
+    const context = {
+      tasks: tasks.filter((t) => !t.completed).map((t) => ({ title: t.title, priority: t.priority, category: t.category })),
+      events: events.map((e) => ({ title: e.title, startTime: e.startTime, endTime: e.endTime })),
+      focusSessionsCompleted,
+    };
+
+    try {
+      const text = isLive
+        ? await callLiveAiProvider({ providerId: activeProvider.id, apiKey: activeKey, message: textToSend, context })
+        : await mockChatReply(textToSend, context);
+
+      const coachMsg = { id: "coach_" + Date.now(), role: "model", text: text || "I was able to process your request but returned empty text.", timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+
+      setMessages((prev) => [...prev, coachMsg]);
+    } catch (error) {
+      const errorMsg = {
+        id: "err_" + Date.now(),
+        role: "model",
+        text: isLive
+          ? `I couldn't reach ${activeProvider.name}: ${error?.message || "unknown error"}. Double-check your API key in Settings, or remove it to fall back to the offline demo coach.`
+          : "I ran into a hiccup generating a response. Take a deep breath, prioritize your top task, and try again in a moment.",
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div id="ai-coach-view" className="space-y-6 max-w-4xl mx-auto pb-12 font-sans text-slate-800 flex flex-col h-[calc(100vh-140px)]">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-4 flex-shrink-0">
+        <div>
+          <h1 className="text-2xl font-display font-semibold text-slate-900 flex items-center gap-2 tracking-tight">
+            <BrainCircuit className="text-indigo-600 w-6 h-6 animate-pulse" />
+            AI Productivity Coach
+          </h1>
+          <p className="text-xs text-slate-500">Contextual, high-performance coaching synchronized to your dashboard commits.</p>
+        </div>
+        <div className={`flex items-center gap-1 border px-3 py-1 rounded-xl text-[10px] font-bold ${isLive ? "bg-emerald-50 border-emerald-150 text-emerald-600" : "bg-indigo-50 border-indigo-150 text-indigo-600"}`}>
+          <Sparkles size={11} className="animate-pulse" />
+          <span>{isLive ? `Live · ${activeProvider.name}` : "Offline Demo Coach"}</span>
+        </div>
+      </div>
+
+      <div className="flex-1 bg-white border border-slate-200 rounded-[28px] p-4 md:p-5 flex flex-col justify-between overflow-hidden shadow-sm shadow-slate-100 min-h-0">
+        <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-thin">
+          {messages.map((msg) => {
+            const isCoach = msg.role === "model";
+            return (
+              <div key={msg.id} className={`flex gap-3 max-w-[85%] ${isCoach ? "mr-auto items-start" : "ml-auto flex-row-reverse items-start"}`}>
+                <div className={`w-8 h-8 rounded-xl border flex-shrink-0 flex items-center justify-center text-xs font-semibold ${isCoach ? "bg-indigo-50 border-indigo-100 text-indigo-600" : "bg-slate-50 border-slate-200 text-slate-600"}`}>
+                  {isCoach ? <BrainCircuit size={14} /> : <UserIcon size={14} />}
+                </div>
+
+                <div className="space-y-1">
+                  <div className={`p-3.5 rounded-2xl text-xs leading-relaxed ${isCoach ? "bg-slate-50 border border-slate-150 text-slate-800 rounded-tl-sm" : "bg-indigo-600 text-white font-medium rounded-tr-sm shadow-sm"}`}>
+                    <div className="whitespace-pre-wrap">{msg.text}</div>
+                  </div>
+                  <span className={`block text-[9px] text-slate-400 font-mono ${isCoach ? "text-left pl-1" : "text-right pr-1"}`}>{msg.timestamp}</span>
+                </div>
+              </div>
+            );
+          })}
+
+          {loading && (
+            <div className="flex gap-3 mr-auto items-start max-w-[80%]">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center animate-bounce">
+                <BrainCircuit size={14} />
+              </div>
+              <div className="bg-slate-50 p-3.5 rounded-2xl rounded-tl-sm border border-slate-150 text-xs text-slate-650 flex items-center gap-2">
+                <div className="flex gap-1">
+                  <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce [animation-delay:0.2s]"></div>
+                  <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce [animation-delay:0.4s]"></div>
+                </div>
+                <span className="text-[11px] font-medium text-slate-400 italic">Coach is thinking...</span>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-200 mt-4 overflow-x-auto pb-1">
+          {quickActions.map((action, i) => (
+            <button
+              key={i}
+              id={`quick-action-btn-${i}`}
+              onClick={() => handleSendMessage(action.prompt)}
+              className="bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-indigo-600 px-3 py-1.5 rounded-xl text-[10px] font-semibold transition-all whitespace-nowrap cursor-pointer active:scale-95"
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form
+        id="chat-input-form"
+        onSubmit={(e) => { e.preventDefault(); handleSendMessage(inputText); }}
+        className="flex gap-2.5 flex-shrink-0"
+      >
+        <input
+          id="chat-user-message-input"
+          type="text"
+          placeholder="Ask your coach anything..."
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          className="flex-1 bg-white border border-slate-200 focus:border-indigo-500 rounded-2xl px-4 py-3.5 text-xs text-slate-900 placeholder-slate-400 outline-none transition-all shadow-sm"
+        />
+        <button
+          id="send-chat-message-btn"
+          type="submit"
+          disabled={!inputText.trim() || loading}
+          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold p-3.5 rounded-2xl transition-all shadow-md active:scale-95 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <Send size={16} />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   SETTINGS VIEW
+===================================================================================== */
+
+function SettingsView({ user, onUpdateUser, tasks, setTasks, events, setEvents, onResetToDefaults }) {
+  const [name, setName] = useState(user.name);
+  const [email, setEmail] = useState(user.email);
+
+  const [focusDur, setFocusDur] = useState(25);
+  const [shortBreakDur, setShortBreakDur] = useState(5);
+  const [longBreakDur, setLongBreakDur] = useState(15);
+
+  const [aiProvider, setAiProvider] = useState("openai");
+  const [aiKeys, setAiKeys] = useState({});
+  const [visibleKeyProvider, setVisibleKeyProvider] = useState(null);
+
+  const [saveStatus, setSaveStatus] = useState("idle");
+
+  useEffect(() => {
+    const savedFocus = localStorage.getItem(`pref_focus_dur_${user.id}`);
+    const savedShort = localStorage.getItem(`pref_short_dur_${user.id}`);
+    const savedLong = localStorage.getItem(`pref_long_dur_${user.id}`);
+
+    if (savedFocus) setFocusDur(parseInt(savedFocus, 10));
+    if (savedShort) setShortBreakDur(parseInt(savedShort, 10));
+    if (savedLong) setLongBreakDur(parseInt(savedLong, 10));
+
+    const savedAi = loadAiSettings(user.id);
+    setAiProvider(savedAi.provider);
+    setAiKeys(savedAi.keys);
+  }, [user.id]);
+
+  const handleAiKeyChange = (providerId, value) => {
+    setAiKeys((prev) => ({ ...prev, [providerId]: value }));
+  };
+
+  const handleClearAiKey = (providerId) => {
+    setAiKeys((prev) => ({ ...prev, [providerId]: "" }));
+  };
+
+  const handleSaveSettings = (e) => {
+    e.preventDefault();
+    setSaveStatus("saving");
+
+    onUpdateUser({ ...user, name: name.trim() || user.name, email: email.trim() || user.email });
+
+    localStorage.setItem(`pref_focus_dur_${user.id}`, String(focusDur));
+    localStorage.setItem(`pref_short_dur_${user.id}`, String(shortBreakDur));
+    localStorage.setItem(`pref_long_dur_${user.id}`, String(longBreakDur));
+
+    saveAiSettings(user.id, { provider: aiProvider, keys: aiKeys });
+
+    window.dispatchEvent(new Event("settings_updated"));
+
+    setTimeout(() => {
+      setSaveStatus("saved");
+      setTimeout(() => setSaveStatus("idle"), 2000);
+    }, 500);
+  };
+
+  const handleClearAllTasks = () => {
+    if (window.confirm("Are you sure you want to delete all tasks? This action is irreversible.")) {
+      setTasks([]);
+      localStorage.setItem(`tasks_${user.id}`, JSON.stringify([]));
+    }
+  };
+
+  const handleClearAllEvents = () => {
+    if (window.confirm("Are you sure you want to delete all calendar events? This action is irreversible.")) {
+      setEvents([]);
+      localStorage.setItem(`events_${user.id}`, JSON.stringify([]));
+    }
+  };
+
+  const handleFullReset = () => {
+    if (window.confirm("This will clear all your custom data and reset your workspace to clean, general-purpose starters. Proceed?")) {
+      onResetToDefaults();
+    }
+  };
+
+  return (
+    <div id="settings-view" className="space-y-6 max-w-2xl mx-auto pb-12 font-sans text-slate-800">
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-display font-semibold text-slate-900 flex items-center gap-2 tracking-tight">
+          <Settings className="text-indigo-600 w-6 h-6" />
+          Workspace Configuration
+        </h1>
+        <p className="text-xs text-slate-500">Make this hub completely yours. Personalize details, customize pomodoro timers, and control your database.</p>
+      </div>
+
+      <form onSubmit={handleSaveSettings} className="space-y-6">
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm shadow-slate-100 animate-fade-in-up">
+          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-4">
+            <UserIcon size={16} className="text-indigo-600" />
+            Personal Identification
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Your Full Name</label>
+              <input
+                id="settings-name-input"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="E.g. Jane Doe"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
+              <input
+                id="settings-email-input"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="E.g. jane@example.com"
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-4 py-2.5 text-sm outline-none transition-all"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm shadow-slate-100 animate-fade-in-up">
+          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-4">
+            <Clock size={16} className="text-indigo-600" />
+            Focus Session Durations
+          </h2>
+          <p className="text-xs text-slate-500 mb-4">Set custom minute intervals for your work cycles. These apply instantly inside your Aesthetic Focus Center.</p>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Focus (min)</label>
+              <input
+                id="settings-focus-dur"
+                type="number"
+                min="1"
+                max="180"
+                value={focusDur}
+                onChange={(e) => setFocusDur(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-center text-sm outline-none transition-all font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Short Break (min)</label>
+              <input
+                id="settings-short-dur"
+                type="number"
+                min="1"
+                max="60"
+                value={shortBreakDur}
+                onChange={(e) => setShortBreakDur(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-center text-sm outline-none transition-all font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 text-center">Long Break (min)</label>
+              <input
+                id="settings-long-dur"
+                type="number"
+                min="1"
+                max="120"
+                value={longBreakDur}
+                onChange={(e) => setLongBreakDur(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-center text-sm outline-none transition-all font-semibold"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm shadow-slate-100 animate-fade-in-up">
+          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2 mb-1">
+            <KeyRound size={16} className="text-indigo-600" />
+            AI Provider &amp; API Keys
+          </h2>
+          <p className="text-xs text-slate-500 mb-4">
+            This is a BYOAI (bring-your-own-AI) app — add your own API key to power the AI Productivity Coach with real responses. Keys are stored only in
+            this browser's local storage and are sent directly to your chosen provider, never to any server of ours.
+          </p>
+
+          <div className="mb-4">
+            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Active Provider</label>
+            <div className="flex flex-wrap gap-2">
+              {AI_PROVIDERS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  id={`ai-provider-btn-${p.id}`}
+                  onClick={() => setAiProvider(p.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                    aiProvider === p.id
+                      ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+                      : "bg-slate-50 border-slate-200 text-slate-600 hover:border-indigo-300"
+                  }`}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {AI_PROVIDERS.map((p) => {
+              const keyVal = aiKeys[p.id] || "";
+              const isVisible = visibleKeyProvider === p.id;
+              const isActive = aiProvider === p.id;
+              return (
+                <div key={p.id} className={`rounded-2xl border p-4 transition-all ${isActive ? "border-indigo-200 bg-indigo-50/40" : "border-slate-150 bg-slate-50/60"}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{p.name} API Key</label>
+                    <a href={p.docsUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-indigo-600 hover:text-indigo-500">
+                      Get a key
+                    </a>
+                  </div>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <input
+                        id={`ai-key-input-${p.id}`}
+                        type={isVisible ? "text" : "password"}
+                        value={keyVal}
+                        onChange={(e) => handleAiKeyChange(p.id, e.target.value)}
+                        placeholder={p.placeholder}
+                        autoComplete="off"
+                        spellCheck="false"
+                        className="w-full bg-white border border-slate-200 focus:border-indigo-500 rounded-xl pl-4 pr-10 py-2.5 text-xs font-mono outline-none transition-all"
+                      />
+                      <button
+                        type="button"
+                        id={`ai-key-toggle-visibility-${p.id}`}
+                        onClick={() => setVisibleKeyProvider(isVisible ? null : p.id)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        aria-label={isVisible ? "Hide key" : "Show key"}
+                      >
+                        {isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    </div>
+                    {keyVal && (
+                      <button
+                        type="button"
+                        id={`ai-key-clear-btn-${p.id}`}
+                        onClick={() => handleClearAiKey(p.id)}
+                        className="px-3 rounded-xl border border-red-100 text-red-600 hover:bg-red-50 text-[10px] font-semibold transition-all cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {isActive && (
+                    <p className="text-[10px] text-indigo-600 font-semibold mt-2 flex items-center gap-1">
+                      <Sparkles size={10} />
+                      {keyVal ? "This provider will answer your AI Coach chats." : "Add a key above to make this provider live."}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button
+            id="settings-save-btn"
+            type="submit"
+            disabled={saveStatus === "saving"}
+            className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-semibold text-xs transition-all shadow-md shadow-indigo-100 flex items-center gap-2 cursor-pointer"
+          >
+            {saveStatus === "saving" && <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>}
+            {saveStatus === "saved" && <CheckCircle size={14} />}
+            {saveStatus === "idle" && <Sparkles size={14} />}
+            {saveStatus === "saving" ? "Applying..." : saveStatus === "saved" ? "Settings Saved!" : "Save & Update Workspace"}
+          </button>
+        </div>
+      </form>
+
+      <div className="bg-red-50/50 border border-red-100 rounded-3xl p-6 mt-6 animate-fade-in-up">
+        <h2 className="text-sm font-semibold text-red-800 flex items-center gap-2 mb-3">
+          <Trash2 size={16} className="text-red-600" />
+          Maintenance & Danger Zone
+        </h2>
+        <p className="text-xs text-slate-500 mb-4">Clear data pools or initialize fresh environments. These commands directly affect your active sandboxed database.</p>
+
+        <div className="flex flex-wrap gap-3">
+          <button id="settings-clear-tasks-btn" onClick={handleClearAllTasks} className="flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-100 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer">
+            <Trash2 size={13} />
+            Wipe Tasks ({tasks.length})
+          </button>
+
+          <button id="settings-clear-events-btn" onClick={handleClearAllEvents} className="flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-100 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer">
+            <Trash2 size={13} />
+            Wipe Events ({events.length})
+          </button>
+
+          <button id="settings-reset-workspace-btn" onClick={handleFullReset} className="flex items-center gap-2 bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-100 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ml-auto">
+            <RefreshCw size={13} />
+            Reset to Generic Starters
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-indigo-50/50 border border-indigo-100 rounded-3xl p-5 flex gap-3.5">
+        <Info className="text-indigo-600 flex-shrink-0 w-5 h-5 mt-0.5" />
+        <div className="space-y-1">
+          <h3 className="text-xs font-bold text-indigo-950 uppercase tracking-wide">Universal Workspace</h3>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            This AI Productivity Coach uses sandboxed local caching to run securely and privately on any machine. All calendar timelines, goal milestones,
+            and AI coach suggestions adapt dynamically to whichever parameters you set here. Without an API key, AI features run entirely on local logic in
+            your browser. Add your own key above to connect a real model — it's sent directly to your chosen provider and never touches any server of ours.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================================
+   APP ROOT
+===================================================================================== */
+
+const DEFAULT_TASKS = [];
+const DEFAULT_EVENTS = [];
+const DEFAULT_NOTES = [];
+const DEFAULT_GOALS = [];
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const [tasks, setTasks] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [focusCount, setFocusCount] = useState(0);
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem("ai_productivity_active_user");
+    if (savedUser) {
+      const parsedUser = JSON.parse(savedUser);
+      setUser(parsedUser);
+      loadUserData(parsedUser.id);
+    }
+  }, []);
+
+  const loadUserData = (userId) => {
+    const savedTasks = localStorage.getItem(`tasks_${userId}`);
+    setTasks(savedTasks ? JSON.parse(savedTasks) : DEFAULT_TASKS);
+
+    const savedEvents = localStorage.getItem(`events_${userId}`);
+    setEvents(savedEvents ? JSON.parse(savedEvents) : DEFAULT_EVENTS);
+
+    const savedNotes = localStorage.getItem(`notes_${userId}`);
+    setNotes(savedNotes ? JSON.parse(savedNotes) : DEFAULT_NOTES);
+
+    const savedGoals = localStorage.getItem(`goals_${userId}`);
+    setGoals(savedGoals ? JSON.parse(savedGoals) : DEFAULT_GOALS);
+
+    const savedFocus = localStorage.getItem(`focus_${userId}`);
+    setFocusCount(savedFocus ? parseInt(savedFocus, 10) : 0);
+  };
+
+  useEffect(() => { if (user) localStorage.setItem(`tasks_${user.id}`, JSON.stringify(tasks)); }, [tasks, user]);
+  useEffect(() => { if (user) localStorage.setItem(`events_${user.id}`, JSON.stringify(events)); }, [events, user]);
+  useEffect(() => { if (user) localStorage.setItem(`notes_${user.id}`, JSON.stringify(notes)); }, [notes, user]);
+  useEffect(() => { if (user) localStorage.setItem(`goals_${user.id}`, JSON.stringify(goals)); }, [goals, user]);
+
+  const handleLogin = (newUser) => {
+    setUser(newUser);
+    localStorage.setItem("ai_productivity_active_user", JSON.stringify(newUser));
+    loadUserData(newUser.id);
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem("ai_productivity_active_user");
+    setTasks([]);
+    setEvents([]);
+    setNotes([]);
+    setGoals([]);
+    setFocusCount(0);
+    setActiveTab("dashboard");
+  };
+
+  const handleSessionComplete = (taskId) => {
+    const updatedCount = focusCount + 1;
+    setFocusCount(updatedCount);
+    if (user) localStorage.setItem(`focus_${user.id}`, String(updatedCount));
+
+    if (taskId) {
+      setTasks((prev) =>
+        prev.map((t) => {
+          if (t.id === taskId) {
+            const uncompletedSubIdx = t.subtasks.findIndex((s) => !s.completed);
+            if (uncompletedSubIdx !== -1) {
+              const updatedSubs = [...t.subtasks];
+              updatedSubs[uncompletedSubIdx] = { ...updatedSubs[uncompletedSubIdx], completed: true };
+              return { ...t, subtasks: updatedSubs };
+            } else {
+              return { ...t, completed: true };
+            }
+          }
+          return t;
+        })
+      );
+    }
+  };
+
+  const handleUpdateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem("ai_productivity_active_user", JSON.stringify(updatedUser));
+    const usersJson = localStorage.getItem("ai_productivity_users") || "[]";
+    const users = JSON.parse(usersJson);
+    const updatedUsers = users.map((u) => (u.id === updatedUser.id ? { ...u, name: updatedUser.name, email: updatedUser.email } : u));
+    localStorage.setItem("ai_productivity_users", JSON.stringify(updatedUsers));
+  };
+
+  const handleResetToDefaults = () => {
+    if (user) {
+      setTasks([]);
+      setEvents([]);
+      setNotes([]);
+      setGoals([]);
+      setFocusCount(0);
+      localStorage.setItem(`tasks_${user.id}`, JSON.stringify([]));
+      localStorage.setItem(`events_${user.id}`, JSON.stringify([]));
+      localStorage.setItem(`notes_${user.id}`, JSON.stringify([]));
+      localStorage.setItem(`goals_${user.id}`, JSON.stringify([]));
+      localStorage.setItem(`focus_${user.id}`, "0");
+    }
+  };
+
+  if (!user) {
+    return <AuthView onLogin={handleLogin} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] text-slate-900 flex font-sans">
+      <Sidebar user={user} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
+
+      <main className="flex-1 md:pl-64 pt-16 md:pt-0 min-h-screen transition-all duration-300">
+        <div className="p-4 md:p-8">
+          {activeTab === "dashboard" && (
+            <DashboardView user={user} tasks={tasks} events={events} notes={notes} goals={goals} focusCount={focusCount} setActiveTab={setActiveTab} />
+          )}
+
+          {activeTab === "tasks" && <TasksView tasks={tasks} setTasks={setTasks} userId={user.id} />}
+
+          {activeTab === "notes" && <NotesView notes={notes} setNotes={setNotes} userId={user.id} />}
+
+          {activeTab === "goals" && <GoalsView goals={goals} setGoals={setGoals} userId={user.id} />}
+
+          {activeTab === "calendar" && <CalendarView events={events} setEvents={setEvents} tasks={tasks} userId={user.id} />}
+
+          {activeTab === "focus" && <FocusTimerView tasks={tasks} onSessionComplete={handleSessionComplete} />}
+
+          {activeTab === "coach" && <AiCoachView tasks={tasks} events={events} focusSessionsCompleted={focusCount} userId={user.id} />}
+
+          {activeTab === "settings" && (
+            <SettingsView user={user} onUpdateUser={handleUpdateUser} tasks={tasks} setTasks={setTasks} events={events} setEvents={setEvents} onResetToDefaults={handleResetToDefaults} />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+const root = createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
